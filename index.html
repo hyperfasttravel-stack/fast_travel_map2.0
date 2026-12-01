@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v17)</title>
+    <title>Fast Travel | Карта маршрутов (v18)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -45,30 +45,44 @@
 
         .action-btn { display: block; width: 100%; padding: 8px; margin-top: 5px; border-radius: 6px; font-weight: bold; text-align: center; text-decoration: none; border: none; cursor: pointer; font-size: 13px; }
         .btn-route { background: #00d4ff; color: #1a1a1a; }
-        .btn-add { background: #ffaa00; color: #1a1a1a; }
         .btn-share { background: #444; color: white; border: 1px solid #666; }
         .delete-btn { background-color: #ff4d4d; color: white; }
         .premium-btn { background-color: #b400ff; color: white; }
 
-        /* Мобильная адаптация */
         @media (max-width: 768px) {
-            .leaflet-popup-content-wrapper { max-height: 50vh; overflow-y: auto; }
-            .popup-content { padding: 15px; padding-bottom: 30px; }
+            .leaflet-popup-content-wrapper { max-height: 55vh; overflow-y: auto; }
+            .popup-content { padding: 15px; padding-bottom: 20px; }
         }
 
-        /* Кнопки на карте (прижаты к правому нижнему углу) */
+        /* Кнопка меню слева сверху */
         #menu-btn { position: fixed; top: 15px; left: 15px; z-index: 3000; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 8px; padding: 8px 12px; font-size: 20px; cursor: pointer; display: none; }
         
-        /* Все кнопки справа снизу */
-        #club-btn { position: fixed; bottom: 150px; right: 20px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; display: none; }
-        #locate-btn { position: fixed; bottom: 80px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: none; align-items: center; justify-content: center; }
-        #add-point-btn { position: fixed; bottom: 20px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        /* Панель кнопок строго в правом нижнем углу */
+        #bottom-right-controls {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            z-index: 2001;
+            display: none;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+        }
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        #club-btn { background-color: #b400ff; color: white; border: none; border-radius: 25px; padding: 0 16px; height: 48px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        #locate-btn { background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 48px; height: 48px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        #add-point-btn { background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 48px; height: 48px; font-size: 26px; font-weight: bold; cursor: pointer; display: none; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        #clear-route-btn { background-color: #ff4d4d; color: white; border: none; border-radius: 20px; padding: 8px 14px; font-size: 13px; font-weight: bold; cursor: pointer; display: none; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
 
         #sidebar { position: fixed; top: 0; left: -320px; width: 300px; height: 100%; background-color: #2a2a2a; color: white; overflow-y: auto; z-index: 2000; padding: 60px 20px 20px 20px; box-sizing: border-box; transition: left 0.3s; }
         #sidebar.open { left: 0; }
         #sidebar h2 { font-size: 18px; margin-top: 0; margin-bottom: 5px; color: #00d4ff; }
         #location-count { font-size: 13px; color: #a0a0a0; margin-bottom: 10px; }
-        #search-input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; margin-bottom: 10px; }
+        #search-input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; margin-bottom: 10px; box-sizing: border-box; }
         
         .list-filters { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
         .list-filter-btn { background: #333; border: 1px solid #555; color: #ccc; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
@@ -77,13 +91,13 @@
         .location-item { padding: 10px; border-bottom: 1px solid #444; cursor: pointer; }
         .location-item strong { display: block; font-size: 14px; color: #e0e0e0; }
 
-        #add-form { position: fixed; bottom: 100px; right: 20px; z-index: 2002; background-color: #2a2a2a; padding: 15px; border-radius: 12px; border: 1px solid #00d4ff; display: none; flex-direction: column; width: 260px; }
+        #add-form { position: fixed; bottom: 80px; right: 15px; z-index: 2002; background-color: #2a2a2a; padding: 15px; border-radius: 12px; border: 1px solid #00d4ff; display: none; flex-direction: column; width: 270px; box-shadow: 0 8px 20px rgba(0,0,0,0.7); }
         #add-form.open { display: flex; }
-        #add-form input, #add-form select, #add-form textarea { margin-bottom: 10px; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; }
-        #add-form button { background-color: #00d4ff; color: #1a1a1a; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        @media (max-width: 768px) { #add-form { right: 10px; left: 10px; width: auto; bottom: 100px; } }
+        #add-form input, #add-form select, #add-form textarea { margin-bottom: 10px; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; font-size: 13px; }
+        #add-form button { background-color: #00d4ff; color: #1a1a1a; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 4px; }
+        @media (max-width: 768px) { #add-form { right: 10px; left: 10px; width: auto; bottom: 80px; } }
 
-        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #2a2a2a; color: #00d4ff; padding: 12px 24px; border-radius: 8px; border: 1px solid #00d4ff; z-index: 4000; display: none; font-weight: bold; }
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background-color: #2a2a2a; color: #00d4ff; padding: 10px 20px; border-radius: 8px; border: 1px solid #00d4ff; z-index: 4000; display: none; font-weight: bold; font-size: 14px; text-align: center; }
 
         #club-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 5000; justify-content: center; align-items: center; }
         #club-modal .modal-content { background: #2a2a2a; padding: 20px; border-radius: 12px; width: 320px; border: 1px solid #b400ff; text-align: center; }
@@ -114,7 +128,16 @@
     </div>
 
     <button id="menu-btn">☰</button>
-    <button id="club-btn">⭐ Клуб</button>
+
+    <!-- Компактная панель в правом нижнем углу -->
+    <div id="bottom-right-controls">
+        <button id="clear-route-btn">✖ Сбросить маршрут</button>
+        <div class="control-row">
+            <button id="club-btn">⭐ Клуб</button>
+            <button id="locate-btn" title="Моё местоположение">🎯</button>
+            <button id="add-point-btn" title="Добавить точку">+</button>
+        </div>
+    </div>
 
     <div id="sidebar">
         <h2>Маршруты и точки</h2>
@@ -131,15 +154,16 @@
     </div>
     
     <div id="map"></div>
-    
-    <button id="locate-btn">🎯</button>
-    <button id="add-point-btn">+</button>
 
     <div id="add-form">
         <b style="color:#00d4ff; margin-bottom:5px;">Добавить точку</b>
-        <p style="font-size:12px; color:#aaa; margin-bottom:10px;">Кликни по карте, чтобы выбрать место</p>
+        <p style="font-size:12px; color:#aaa; margin:0 0 8px 0;">Кликни по карте, чтобы выбрать место</p>
         <input type="text" id="form-name" placeholder="Название" required>
-        <textarea id="form-desc" placeholder="Описание" rows="2"></textarea>
+        <textarea id="form-desc" placeholder="Описание (дорога, ориентиры)" rows="2"></textarea>
+        
+        <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Фотографии (можно несколько):</label>
+        <input type="file" id="form-photos" accept="image/*" multiple style="padding: 4px; font-size: 12px;">
+        
         <select id="form-layer">
             <option value="Самара">Самара</option>
             <option value="Питер">Питер</option>
@@ -149,7 +173,7 @@
             <option value="false">Обычная точка</option>
             <option value="true">Премиум (Клуб)</option>
         </select>
-        <button id="form-save">Добавить</button>
+        <button id="form-save">Сохранить точку</button>
         <button id="form-cancel" style="background:#444; color:white;">Отмена</button>
     </div>
 
@@ -161,15 +185,13 @@
                 <b>Что даёт подписка (500 ₽/мес):</b><br>
                 • Доступ к <b>секретным локациям</b>, которых нет в открытом доступе.<br>
                 • Проверенные маршруты с фото и видео (в Telegram и MAX).<br>
-                • Возможность предлагать свои места (мы проверим и добавим).<br><br>
-                Это не просто карта, это клуб людей, которые ищут новые места.
+                • Возможность предлагать свои места (мы проверим и добавим).
             </p>
             <p style="font-size:13px; color:#ffaa00; font-weight:bold;">Стоимость: 500 ₽/мес</p>
-            <p>💳 Реквизиты: <b>+7 999 123-45-67</b> (СБП)</p>
-            <input type="password" id="club-password-input" placeholder="Введи пароль">
+            <input type="password" id="club-password-input" placeholder="Введи пароль доступа">
             <button id="club-activate-btn">Активировать</button>
+            <button class="btn-pay" id="btn-pay">Оплатить 500 ₽ (ЮKassa)</button>
             <button id="club-close-btn" style="background:#444; margin-top:5px;">Закрыть</button>
-            <button class="btn-pay" id="btn-pay">Я оплатил</button>
         </div>
     </div>
 
@@ -205,13 +227,12 @@
         var isPremiumUser = false;
         var isAdmin = false;
         var routingControl = null;
-        var routePoints = []; // Массив для точек маршрута
+        var routePoints = [];
 
-        // ВОЗВРАЩАЕМ ТВОЙ ЛОГОТИП + БЕЛАЯ ОБВОДКА
         var customIcon = L.divIcon({
             className: 'custom-marker',
             html: `<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px rgba(255,255,255,0.9));">
-                    <img src="logo.png" style="width:36px;height:36px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\\'width:20px;height:20px;background:#fff;border-radius:50%;\\'></div>';" />
+                    <img src="logo.png" style="width:36px;height:36px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:20px;height:20px;background:#fff;border-radius:50%;\'></div>';" />
                    </div>`,
             iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20]
         });
@@ -219,7 +240,7 @@
         var premiumIcon = L.divIcon({
             className: 'custom-marker',
             html: `<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px rgba(180,0,255,1));">
-                    <img src="logo.png" style="width:36px;height:36px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\\'width:20px;height:20px;background:#b400ff;border-radius:50%;border:2px solid #fff;\\'></div>';" />
+                    <img src="logo.png" style="width:36px;height:36px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:20px;height:20px;background:#b400ff;border-radius:50%;border:2px solid #fff;\'></div>';" />
                    </div>`,
             iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20]
         });
@@ -266,20 +287,12 @@
             }
         }
 
-        // ПОСТРОЕНИЕ МАРШРУТА С ДОБАВЛЕНИЕМ ТОЧЕК
         function addToRoute(lat, lng) {
             routePoints.push(L.latLng(lat, lng));
-            
-            if (routingControl) {
-                map.removeControl(routingControl);
-            }
+            if (routingControl) map.removeControl(routingControl);
             
             navigator.geolocation.getCurrentPosition(function(position) {
-                var startLat = position.coords.latitude;
-                var startLng = position.coords.longitude;
-                
-                var waypoints = [L.latLng(startLat, startLng)].concat(routePoints);
-                
+                var waypoints = [L.latLng(position.coords.latitude, position.coords.longitude)].concat(routePoints);
                 routingControl = L.Routing.control({
                     waypoints: waypoints,
                     router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
@@ -290,10 +303,37 @@
                     fitSelectedRoutes: true
                 }).addTo(map);
                 
+                document.getElementById('clear-route-btn').style.display = 'block';
                 showToast('Точка добавлена в маршрут!');
-            }, function(error) {
-                showToast('Не удалось получить ваше местоположение', true);
+            }, function() {
+                showToast('Включите геолокацию на устройстве', true);
             });
+        }
+
+        document.getElementById('clear-route-btn').onclick = () => {
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+            routePoints = [];
+            document.getElementById('clear-route-btn').style.display = 'none';
+            showToast('Маршрут очищен');
+        };
+
+        // Проверка параметров в ссылке (?lat=...&lng=...)
+        function checkUrlCoords() {
+            const params = new URLSearchParams(window.location.search);
+            const lat = parseFloat(params.get('lat'));
+            const lng = parseFloat(params.get('lng'));
+            if (!isNaN(lat) && !isNaN(lng)) {
+                map.flyTo([lat, lng], 15, { duration: 1.5 });
+                Object.values(markerStore).forEach(marker => {
+                    const pos = marker.getLatLng();
+                    if (Math.abs(pos.lat - lat) < 0.0001 && Math.abs(pos.lng - lng) < 0.0001) {
+                        setTimeout(() => marker.openPopup(), 1600);
+                    }
+                });
+            }
         }
 
         async function loadData() {
@@ -311,14 +351,13 @@
 
             data.forEach(loc => {
                 if (loc.geometry_type === 'LineString') return;
-
                 if (loc.is_premium && !isPremiumUser && !isAdmin) return;
 
                 var imgHtml = '';
                 if (loc.image_url && loc.image_url.trim() !== '') {
                     var urls = loc.image_url.split(',').map(s => s.trim()).filter(s => s);
                     imgHtml = `<div class="popup-gallery">`;
-                    urls.forEach(url => { imgHtml += `<a href="${url}" data-pswp-width="800" data-pswp-height="600"><img src="${url}" onerror="this.style.display='none'"></a>`; });
+                    urls.forEach(url => { imgHtml += `<a href="${url}" data-pswp-width="1200" data-pswp-height="900"><img src="${url}" onerror="this.style.display='none'"></a>`; });
                     imgHtml += `</div>`;
                 }
 
@@ -330,11 +369,9 @@
 
                 var popupContent = `
                     <div class="popup-content">
-                        <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b><br><br>${loc.description || ''}${imgHtml}
-                        
+                        <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b><br>${loc.description || ''}${imgHtml}
                         <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🚗 Добавить в маршрут</button>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
-                        
                         ${adminHtml}
                     </div>
                 `;
@@ -359,6 +396,7 @@
 
             document.getElementById('location-count').innerText = `Точек: ${count}`;
             renderList();
+            checkUrlCoords();
         }
 
         function renderList(filter = 'all', searchText = '') {
@@ -378,13 +416,7 @@
             }
 
             if (filtered.length === 0) {
-                var p = document.createElement('p');
-                p.style.color = '#aaa';
-                p.style.fontSize = '14px';
-                p.style.textAlign = 'center';
-                p.style.marginTop = '20px';
-                p.innerText = 'Список локаций пуст. Возможно, вы не вошли в клуб.';
-                container.appendChild(p);
+                container.innerHTML = '<p style="color:#aaa; font-size:14px; text-align:center; margin-top:20px;">Список пуст.</p>';
                 return;
             }
 
@@ -406,8 +438,7 @@
             isAdmin = false;
             document.getElementById('login-screen').style.display = 'none';
             document.getElementById('menu-btn').style.display = 'block';
-            document.getElementById('locate-btn').style.display = 'flex';
-            document.getElementById('club-btn').style.display = 'block';
+            document.getElementById('bottom-right-controls').style.display = 'flex';
             loadData();
             L.control.layers(null, layers, { collapsed: false, position: 'topright' }).addTo(map);
         };
@@ -422,9 +453,8 @@
                 isAdmin = true;
                 document.getElementById('login-screen').style.display = 'none';
                 document.getElementById('menu-btn').style.display = 'block';
-                document.getElementById('locate-btn').style.display = 'flex';
+                document.getElementById('bottom-right-controls').style.display = 'flex';
                 document.getElementById('add-point-btn').style.display = 'flex';
-                document.getElementById('club-btn').style.display = 'block';
                 loadData();
                 L.control.layers(null, layers, { collapsed: false, position: 'topright' }).addTo(map);
                 showToast('Добро пожаловать, Админ!');
@@ -436,7 +466,9 @@
         // --- КЛУБ ---
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
-        document.getElementById('btn-pay').onclick = () => alert('💳 Оплата по номеру: +7 999 123-45-67 (СБП)\n\nПосле перевода напишите нам, и мы вышлем пароль для входа в клуб.');
+        document.getElementById('btn-pay').onclick = () => {
+            alert('Оплата через ЮKassa будет подключена после проверки документов.');
+        };
         document.getElementById('club-activate-btn').onclick = () => {
             if (document.getElementById('club-password-input').value === CLUB_PASSWORD) {
                 isPremiumUser = true;
@@ -451,7 +483,7 @@
         // --- АДМИН-ФУНКЦИИ ---
         window.deletePoint = async (id) => {
             if (!isAdmin) return;
-            if (confirm('Удалить?')) {
+            if (confirm('Удалить точку?')) {
                 await db.from('locations').delete().eq('id', id);
                 showToast('Удалено');
                 map.closePopup();
@@ -466,7 +498,7 @@
             else { showToast('Статус изменён'); map.closePopup(); loadData(); }
         };
 
-        // --- ДОБАВЛЕНИЕ ---
+        // --- ДОБАВЛЕНИЕ ТОЧКИ С ФОТО ---
         document.getElementById('add-point-btn').onclick = () => {
             document.getElementById('add-form').classList.toggle('open');
         };
@@ -486,21 +518,69 @@
             var desc = document.getElementById('form-desc').value;
             var layer = document.getElementById('form-layer').value;
             var isPrem = document.getElementById('form-type').value === 'true';
+            var photoFiles = document.getElementById('form-photos').files;
 
             if (!name || newLat === 0) { showToast('Введи название и кликни по карте!', true); return; }
 
-            const { error } = await db.from('locations').insert([{ name, description: desc, lat: newLat, lng: newLng, layer, is_premium: isPrem, geometry_type: 'Point', coordinates: '[]' }]);
-            if (error) showToast('Ошибка: ' + error.message, true);
-            else { 
-                showToast('Добавлено'); 
+            var saveBtn = document.getElementById('form-save');
+            saveBtn.disabled = true;
+            saveBtn.innerText = 'Загрузка...';
+
+            var uploadedUrls = [];
+
+            for (let i = 0; i < photoFiles.length; i++) {
+                let file = photoFiles[i];
+                let fileExt = file.name.split('.').pop();
+                let fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+
+                const { data: uploadData, error: uploadError } = await db.storage
+                    .from('location-photos')
+                    .upload(fileName, file);
+
+                if (uploadError) {
+                    showToast('Ошибка загрузки фото: ' + uploadError.message, true);
+                } else {
+                    const { data: publicUrlData } = db.storage
+                        .from('location-photos')
+                        .getPublicUrl(fileName);
+                    uploadedUrls.push(publicUrlData.publicUrl);
+                }
+            }
+
+            var imageUrlString = uploadedUrls.join(',');
+
+            const { error } = await db.from('locations').insert([{ 
+                name, 
+                description: desc, 
+                lat: newLat, 
+                lng: newLng, 
+                layer, 
+                is_premium: isPrem, 
+                image_url: imageUrlString,
+                geometry_type: 'Point', 
+                coordinates: '[]' 
+            }]);
+
+            saveBtn.disabled = false;
+            saveBtn.innerText = 'Сохранить точку';
+
+            if (error) {
+                showToast('Ошибка: ' + error.message, true);
+            } else { 
+                showToast('Точка добавлена!'); 
                 document.getElementById('add-form').classList.remove('open'); 
                 document.getElementById('form-name').value = '';
+                document.getElementById('form-desc').value = '';
+                document.getElementById('form-photos').value = '';
                 newLat = 0; newLng = 0;
                 loadData(); 
             }
         };
 
-        document.getElementById('form-cancel').onclick = () => { document.getElementById('add-form').classList.remove('open'); newLat = 0; newLng = 0; };
+        document.getElementById('form-cancel').onclick = () => { 
+            document.getElementById('add-form').classList.remove('open'); 
+            newLat = 0; newLng = 0; 
+        };
         document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
 
         document.querySelectorAll('.list-filter-btn').forEach(btn => {
