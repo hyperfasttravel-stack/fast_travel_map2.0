@@ -3,221 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов</title>
+    <title>Fast Travel | Карта маршрутов (v4)</title>
+    
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <link rel="stylesheet" href="https://unpkg.com/photoswipe@5.4.3/dist/photoswipe.css">
+
     <style>
-        body, html { margin: 0; padding: 0; height: 100%; background-color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; overflow: hidden; }
+        body, html { margin: 0; padding: 0; height: 100%; background-color: #1a1a1a; font-family: Arial, sans-serif; overflow: hidden; }
         #map { width: 100%; height: 100vh; background-color: #1a1a1a; filter: brightness(1.3) contrast(1.2) saturate(1.1); }
-        
+
         /* Кластеры */
-        .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background-color: rgba(0, 212, 255, 0.6) !important; border: 2px solid #fff !important; }
-        .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background-color: #1a1a1a !important; color: #00d4ff !important; font-weight: bold; }
-        
-        /* Десктопный попап */
-        .leaflet-popup-content-wrapper { background-color: #2a2a2a; color: #e0e0e0; border-radius: 12px; border: 1px solid #444; box-shadow: 0 4px 15px rgba(0,0,0,0.5); padding: 0; }
-        .leaflet-popup-tip { background-color: #2a2a2a; }
-        .leaflet-popup-content { max-width: 310px; margin: 0; padding: 0; }
-        
-        /* Карточка контента (ПК и шторка) */
-        .card-content { padding: 15px; font-size: 14px; line-height: 1.5; color: #e0e0e0; }
-        .card-content b { color: #00d4ff; font-size: 17px; display: block; margin-bottom: 4px; padding-right: 25px; }
-        .card-coords { font-size: 12px; color: #999; margin-bottom: 8px; font-family: monospace; }
-        .card-desc { margin-bottom: 10px; white-space: pre-line; }
-        
-        /* Галерея */
-        .popup-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 10px; }
-        .popup-gallery.single-photo { grid-template-columns: 1fr; }
-        .popup-gallery a { display: block; width: 100%; aspect-ratio: 16/10; overflow: hidden; border-radius: 8px; cursor: pointer; background: #1a1a1a; }
-        .popup-gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s; }
-        .popup-gallery img:hover { transform: scale(1.03); }
-
-        /* Кнопки действий в карточке */
-        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
-        .action-btn { background-color: #1a1a1a; color: #00d4ff; border: 1px solid #00d4ff; padding: 8px 6px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 4px; transition: 0.2s; }
-        .action-btn:hover { background-color: rgba(0, 212, 255, 0.15); }
-        .action-btn.full-width { grid-column: 1 / -1; }
-        
-        .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #3a3a3a; }
-        .edit-btn { background-color: rgba(255, 193, 7, 0.15); color: #ffc107; border: 1px solid #ffc107; padding: 7px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
-        .edit-btn:hover { background-color: #ffc107; color: #1a1a1a; }
-        .delete-btn { background-color: rgba(255, 77, 77, 0.15); color: #ff4d4d; border: 1px solid #ff4d4d; padding: 7px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
-        .delete-btn:hover { background-color: #ff4d4d; color: white; }
-
-        /* Мобильная выдвижная шторка */
-        #bottom-sheet {
-            position: fixed; left: 0; right: 0; bottom: 0; height: 85vh;
-            background-color: #242424; border-top: 1px solid #444;
-            border-radius: 20px 20px 0 0; box-shadow: 0 -5px 25px rgba(0,0,0,0.85);
-            z-index: 2500; transform: translateY(100%);
-            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-            display: flex; flex-direction: column;
+        .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
+            background-color: rgba(0, 212, 255, 0.6) !important;
+            border: 2px solid #fff !important;
         }
-        #bottom-sheet.half { transform: translateY(42vh); }
-        #bottom-sheet.full { transform: translateY(0); }
-        #sheet-drag-zone { padding: 12px 0 8px 0; touch-action: none; display: flex; justify-content: center; align-items: center; position: relative; flex-shrink: 0; cursor: grab; }
-        #sheet-handle { width: 42px; height: 5px; background-color: #666; border-radius: 3px; }
-        #sheet-close-btn { position: absolute; right: 15px; top: 8px; background: #333; border: none; color: #aaa; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        #sheet-body { overflow-y: auto; padding: 0 18px 40px 18px; flex-grow: 1; overscroll-behavior: contain; }
-        @media (min-width: 769px) { #bottom-sheet { display: none !important; } }
+        .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+            background-color: #1a1a1a !important;
+            color: #00d4ff !important;
+            font-weight: bold;
+        }
+        /* Фиолетовый кластер для премиума */
+        .premium-cluster {
+            background-color: rgba(180, 0, 255, 0.6) !important;
+            border: 2px solid #fff !important;
+        }
+        .premium-cluster div {
+            background-color: #1a1a1a !important;
+            color: #b400ff !important;
+            font-weight: bold;
+        }
 
-        /* Боковое меню */
+        /* Попапы */
+        .leaflet-popup-content-wrapper { background-color: #2a2a2a; color: #e0e0e0; border-radius: 12px; border: 1px solid #444; padding: 0; }
+        .leaflet-popup-tip { background-color: #2a2a2a; }
+        .leaflet-popup-content { max-width: 300px; margin: 0; padding: 0; }
+        .popup-content { padding: 15px; font-size: 14px; line-height: 1.5; }
+        .popup-content b { color: #00d4ff; font-size: 16px; display: block; margin-bottom: 5px; }
+        
+        .popup-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 10px; }
+        .popup-gallery a { display: block; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 6px; cursor: pointer; }
+        .popup-gallery img { width: 100%; height: 100%; object-fit: cover; }
+
+        .delete-btn, .premium-btn { 
+            color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 5px; width: 100%; font-size: 13px; 
+        }
+        .delete-btn { background-color: #ff4d4d; }
+        .premium-btn { background-color: #b400ff; }
+
+        /* Мобильная шторка */
+        @media (max-width: 768px) {
+            .leaflet-popup { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; top: auto !important; margin: 0 !important; transform: translateY(0) !important; }
+            .leaflet-popup-content-wrapper { border-radius: 20px 20px 0 0; max-height: 70vh; overflow-y: auto; border-bottom: none; }
+            .leaflet-popup-tip-container { display: none; }
+            .leaflet-popup-content { width: 100% !important; margin: 0 !important; max-width: 100% !important; }
+            .popup-content { padding: 20px; padding-bottom: 40px; }
+            .leaflet-popup-close-button { width: 40px !important; height: 40px !important; font-size: 30px !important; top: 10px !important; right: 10px !important; color: #00d4ff !important; }
+        }
+
+        /* Кнопки */
         #menu-btn { position: fixed; top: 15px; left: 15px; z-index: 3000; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 8px; padding: 8px 12px; font-size: 20px; cursor: pointer; }
-        #sidebar { position: fixed; top: 0; left: -320px; width: 300px; height: 100%; background-color: #2a2a2a; color: white; overflow-y: auto; box-shadow: 2px 0 10px rgba(0,0,0,0.8); z-index: 2900; padding: 60px 20px 20px 20px; box-sizing: border-box; transition: left 0.3s ease-in-out; display: flex; flex-direction: column; }
+        #club-btn { position: fixed; bottom: 100px; left: 20px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        
+        #sidebar { position: fixed; top: 0; left: -320px; width: 300px; height: 100%; background-color: #2a2a2a; color: white; overflow-y: auto; z-index: 2000; padding: 60px 20px 20px 20px; box-sizing: border-box; transition: left 0.3s; }
         #sidebar.open { left: 0; }
         #sidebar h2 { font-size: 18px; margin-top: 0; margin-bottom: 5px; color: #00d4ff; }
         #location-count { font-size: 13px; color: #a0a0a0; margin-bottom: 10px; }
-        #search-input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; margin-bottom: 15px; box-sizing: border-box; }
-        #location-list { flex-grow: 1; overflow-y: auto; }
+        #search-input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; margin-bottom: 15px; }
         .location-item { padding: 10px; border-bottom: 1px solid #444; cursor: pointer; }
-        .location-item:hover { background-color: #333; }
         .location-item strong { display: block; font-size: 14px; color: #e0e0e0; }
-        .location-item span { font-size: 11px; color: #00d4ff; }
-        .role-box { margin-top: 15px; padding-top: 15px; border-top: 1px solid #444; font-size: 12px; color: #aaa; }
-        .role-btn { width: 100%; margin-top: 8px; padding: 8px; border-radius: 6px; border: 1px solid #00d4ff; background: #1a1a1a; color: #00d4ff; cursor: pointer; font-weight: bold; }
 
-        /* Плавающие кнопки справа */
-        .fab-group { position: fixed; bottom: 25px; right: 20px; z-index: 2001; display: flex; flex-direction: column; gap: 12px; align-items: center; }
-        .fab-btn { border-radius: 50%; width: 54px; height: 54px; font-size: 22px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; border: none; transition: 0.2s; }
-        #locate-btn { background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; }
-        #add-line-btn { background-color: #2a2a2a; color: #ffc107; border: 2px solid #ffc107; display: none; }
-        #add-point-btn { background-color: #00d4ff; color: #1a1a1a; font-size: 28px; display: none; }
+        #add-point-btn { position: fixed; bottom: 30px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        #locate-btn { position: fixed; bottom: 100px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-        /* Форма точки */
-        #add-form { position: fixed; bottom: 95px; right: 20px; z-index: 2600; background-color: #2a2a2a; padding: 15px; border-radius: 12px; border: 1px solid #00d4ff; display: none; flex-direction: column; width: 270px; box-shadow: 0 4px 20px rgba(0,0,0,0.9); max-height: 75vh; overflow-y: auto; }
+        /* Форма добавления */
+        #add-form { position: fixed; bottom: 100px; right: 20px; z-index: 2002; background-color: #2a2a2a; padding: 15px; border-radius: 12px; border: 1px solid #00d4ff; display: none; flex-direction: column; width: 260px; }
         #add-form.open { display: flex; }
-        @media (max-width: 768px) { #add-form { right: 10px; left: 10px; width: auto; bottom: 90px; } }
-        #add-form input, #add-form select, #add-form textarea { margin-bottom: 10px; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; font-family: inherit; }
-        .file-label { background-color: #1a1a1a; border: 1px dashed #00d4ff; color: #00d4ff; padding: 8px; border-radius: 6px; text-align: center; cursor: pointer; font-size: 13px; margin-bottom: 8px; display: block; }
-        #file-count { font-size: 11px; color: #aaa; margin-bottom: 10px; text-align: center; }
-        .form-btn-primary { background-color: #00d4ff; color: #1a1a1a; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        .form-btn-cancel { background-color: #444; color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; margin-top: 6px; }
+        #add-form input, #add-form select, #add-form textarea { margin-bottom: 10px; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; }
+        #add-form button { background-color: #00d4ff; color: #1a1a1a; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        @media (max-width: 768px) { #add-form { right: 10px; left: 10px; width: auto; bottom: 100px; } }
 
-        /* Выдвижная/сворачиваемая нижняя панель для ЛИНИЙ (чтобы не мешала на телефоне) */
-        #line-drawer {
-            position: fixed; left: 0; right: 0; bottom: 0;
-            background-color: #242424; border-top: 2px solid #ffc107;
-            border-radius: 16px 16px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,0.85);
-            z-index: 2700; padding: 10px 15px 20px 15px;
-            transform: translateY(100%);
-            transition: transform 0.25s ease-out;
-        }
-        #line-drawer.open { transform: translateY(0); }
-        #line-drawer.minimized { transform: translateY(calc(100% - 48px)); }
-        .line-drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; cursor: pointer; min-height: 28px; }
-        .line-drawer-title { color: #ffc107; font-weight: bold; font-size: 14px; }
-        .line-toggle-btn { background: #333; color: #ffc107; border: 1px solid #555; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
-        .line-controls-row { display: flex; gap: 6px; margin-bottom: 8px; }
-        .line-controls-row input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #444; background: #1a1a1a; color: white; font-size: 13px; }
-        .line-tool-btn { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #555; background: #333; color: white; font-size: 12px; cursor: pointer; font-weight: bold; }
-        .line-save-btn { flex: 1.5; padding: 9px; border-radius: 6px; border: none; background: #ffc107; color: #1a1a1a; font-weight: bold; font-size: 13px; cursor: pointer; }
+        /* Уведомления */
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #2a2a2a; color: #00d4ff; padding: 12px 24px; border-radius: 8px; border: 1px solid #00d4ff; z-index: 4000; display: none; font-weight: bold; }
 
-        /* Маркер узла при редактировании линии */
-        .vertex-handle { width: 16px; height: 16px; background: #ffc107; border: 2px solid #1a1a1a; border-radius: 50%; box-shadow: 0 0 6px rgba(0,0,0,0.8); cursor: move; }
-        .vertex-mid-handle { width: 12px; height: 12px; background: rgba(255, 193, 7, 0.5); border: 1px solid #fff; border-radius: 50%; cursor: pointer; }
-
-        /* Модалка входа */
-        #auth-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        #auth-modal.hidden { display: none; }
-        .auth-card { background: #2a2a2a; border: 1px solid #00d4ff; border-radius: 16px; padding: 24px; width: 100%; max-width: 340px; text-align: center; color: white; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
-        .auth-card h3 { margin-top: 0; color: #00d4ff; font-size: 20px; }
-        .auth-card p { font-size: 13px; color: #bbb; margin-bottom: 18px; }
-        .auth-btn-guest { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #00d4ff; color: #1a1a1a; font-weight: bold; font-size: 15px; cursor: pointer; margin-bottom: 10px; }
-        .auth-btn-admin-toggle { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #555; background: transparent; color: #ccc; font-size: 13px; cursor: pointer; }
-        #admin-login-fields { display: none; flex-direction: column; margin-top: 15px; text-align: left; }
-        #admin-login-fields input { margin-bottom: 10px; padding: 10px; border-radius: 6px; border: 1px solid #444; background: #1a1a1a; color: white; }
-
-        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background-color: #2a2a2a; color: #00d4ff; padding: 10px 20px; border-radius: 8px; border: 1px solid #00d4ff; z-index: 6000; display: none; box-shadow: 0 4px 10px rgba(0,0,0,0.5); font-weight: bold; text-align: center; font-size: 14px; max-width: 85%; }
-        .leaflet-control-layers { background-color: #2a2a2a !important; color: white !important; border-radius: 8px; border: 1px solid #444 !important; }
-        .leaflet-control-layers label { color: #e0e0e0; }
+        /* Окно клуба */
+        #club-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 5000; justify-content: center; align-items: center; }
+        #club-modal .modal-content { background: #2a2a2a; padding: 20px; border-radius: 12px; width: 300px; border: 1px solid #b400ff; text-align: center; }
+        #club-modal h3 { margin-top: 0; color: #b400ff; }
+        #club-modal p { font-size: 14px; color: #ccc; }
+        #club-modal input { width: 90%; padding: 10px; margin-top: 10px; border-radius: 6px; border: 1px solid #444; background: #1a1a1a; color: white; }
+        #club-modal button { margin-top: 10px; width: 100%; padding: 10px; background: #b400ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        
+        .leaflet-control-layers { background-color: #2a2a2a !important; color: white !important; border: 1px solid #444 !important; }
     </style>
 </head>
 <body>
-
-    <!-- Стартовое окно выбора роли -->
-    <div id="auth-modal">
-        <div class="auth-card">
-            <h3>Fast Travel Map</h3>
-            <p>Выберите режим работы с картой</p>
-            <button class="auth-btn-guest" id="enter-guest-btn">Обычный пользователь (Просмотр)</button>
-            <button class="auth-btn-admin-toggle" id="show-admin-login-btn">Войти как Админ</button>
-            <div id="admin-login-fields">
-                <input type="email" id="admin-email" placeholder="Email админа">
-                <input type="password" id="admin-pass" placeholder="Пароль">
-                <button class="auth-btn-guest" id="admin-submit-btn">Войти в панель Админа</button>
-            </div>
-        </div>
-    </div>
-
     <button id="menu-btn">☰</button>
+    <button id="club-btn">⭐ Войти в клуб</button>
+
     <div id="sidebar">
         <h2>Маршруты и точки</h2>
-        <input type="text" id="search-input" placeholder="Поиск по названию...">
+        <input type="text" id="search-input" placeholder="Поиск...">
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
-        <div class="role-box">
-            <div id="role-status">Режим: Просмотр</div>
-            <button class="role-btn" id="switch-role-btn">Сменить роль / Войти</button>
-        </div>
     </div>
-
+    
     <div id="map"></div>
+    
+    <button id="locate-btn">🎯</button>
+    <button id="add-point-btn">+</button>
 
-    <!-- Выдвижная мобильная шторка для точек и маршрутов -->
-    <div id="bottom-sheet">
-        <div id="sheet-drag-zone">
-            <div id="sheet-handle"></div>
-            <button id="sheet-close-btn">×</button>
-        </div>
-        <div id="sheet-body"></div>
-    </div>
-
-    <!-- Плавающие кнопки -->
-    <div class="fab-group">
-        <button class="fab-btn" id="locate-btn" title="Моё местоположение">🎯</button>
-        <button class="fab-btn" id="add-line-btn" title="Нарисовать маршрут">〰️</button>
-        <button class="fab-btn" id="add-point-btn" title="Добавить точку">+</button>
-    </div>
-
-    <!-- Форма создания / редактирования точки -->
     <div id="add-form">
-        <b id="form-title" style="color:#00d4ff; margin-bottom:6px;">Добавить точку</b>
-        <p id="coords-hint" style="font-size:12px; color:#aaa; margin:0 0 10px 0;">Кликни по карте, чтобы поставить пин</p>
+        <b style="color:#00d4ff; margin-bottom:5px;">Добавить точку</b>
+        <p style="font-size:12px; color:#aaa; margin-bottom:10px;">Кликни по карте, чтобы выбрать место</p>
         <input type="text" id="form-name" placeholder="Название" required>
         <textarea id="form-desc" placeholder="Описание" rows="2"></textarea>
-        <label class="file-label" for="form-files">📷 Выбрать фото с устройства</label>
-        <input type="file" id="form-files" accept="image/*" multiple style="display:none;">
-        <div id="file-count">Файлы не выбраны</div>
-        <input type="text" id="form-images" placeholder="Или ссылки на фото через запятую">
         <select id="form-layer">
             <option value="Самара">Самара</option>
             <option value="Питер">Питер</option>
             <option value="Другое">Другое</option>
         </select>
-        <button class="form-btn-primary" id="form-save">Сохранить точку</button>
-        <button class="form-btn-cancel" id="form-cancel">Отмена</button>
+        <select id="form-type">
+            <option value="false">Обычная точка</option>
+            <option value="true">Премиум (Клуб)</option>
+        </select>
+        <input type="password" id="form-password" placeholder="Пароль команды" required>
+        <button id="form-save">Добавить</button>
+        <button id="form-cancel" style="background:#444; color:white;">Отмена</button>
     </div>
 
-    <!-- Выдвижная нижняя панель для рисования и редактирования ЛИНИЙ -->
-    <div id="line-drawer">
-        <div class="line-drawer-header" id="line-drawer-toggle">
-            <span class="line-drawer-title" id="line-drawer-title">Новый маршрут (точек: 0)</span>
-            <button class="line-toggle-btn" id="line-toggle-text">Свернуть ▾</button>
-        </div>
-        <div id="line-drawer-content">
-            <div class="line-controls-row">
-                <input type="text" id="line-name" placeholder="Название маршрута (необязательно)">
-            </div>
-            <div class="line-controls-row">
-                <button class="line-tool-btn" id="line-undo-btn">↩ Шаг назад</button>
-                <button class="line-tool-btn" id="line-clear-btn">🗑 Очистить</button>
-            </div>
-            <div class="line-controls-row" style="margin-bottom:0;">
-                <button class="line-save-btn" id="line-save-btn">Сохранить маршрут</button>
-                <button class="line-tool-btn" id="line-cancel-btn" style="flex:0.8;">Отмена</button>
-            </div>
+    <!-- Модальное окно клуба -->
+    <div id="club-modal">
+        <div class="modal-content">
+            <h3>Клуб Fast Travel</h3>
+            <p>Базовые точки бесплатны.<br>Секретные локации — для участников.</p>
+            <p>💳 Реквизиты: <b>+7 999 123-45-67</b> (СБП)</p>
+            <input type="password" id="club-password-input" placeholder="Введи пароль">
+            <button id="club-activate-btn">Активировать</button>
+            <button id="club-close-btn" style="background:#444; margin-top:5px;">Закрыть</button>
         </div>
     </div>
 
@@ -226,845 +150,220 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
     <script type="module">
         import PhotoSwipeLightbox from 'https://unpkg.com/photoswipe@5.4.3/dist/photoswipe-lightbox.esm.js';
-        window.PhotoSwipeLightbox = PhotoSwipeLightbox;
-        window.pswpModule = () => import('https://unpkg.com/photoswipe@5.4.3/dist/photoswipe.esm.js');
+        window.pswpLightbox = new PhotoSwipeLightbox({
+            gallery: '.popup-gallery', children: 'a',
+            pswpModule: () => import('https://unpkg.com/photoswipe@5.4.3/dist/photoswipe.esm.js'),
+            showHideAnimationType: 'fade', closeOnVerticalDrag: true
+        });
+        window.pswpLightbox.init();
     </script>
 
     <script>
-        var map = L.map('map', { zoomControl: false }).setView(L.latLng(53.195873, 50.100193), 10);
+        var map = L.map('map', { zoomControl: false }).setView([53.195873, 50.100193], 10);
         L.control.zoom({ position: 'bottomleft' }).addTo(map);
-        L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1', {
-            attribution: '&copy; Stadia Maps',
-            maxZoom: 20,
-            keepBuffer: 4
-        }).addTo(map);
+        L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1', { maxZoom: 20 }).addTo(map);
 
-        const SUPABASE_URL = 'https://rawcofbihkxhzxnuhksr.supabase.co';
+        const SUPABASE_URL = 'https://rawcofbihkxhzxnuhksr.supabase.co'; 
         const SUPABASE_KEY = 'sb_publishable_-IcL5KI7zFxj4IOQom6nDQ_q9UVr77T';
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        const TEAM_PASSWORD = "fasttravel2026";
+        const CLUB_PASSWORD = "club2026"; // Пароль для донов
 
+        var isPremiumUser = false;
         var isAdmin = false;
-        var allLocationsData = {};
-        var allPoints = [];
-        var markerStore = {};
-        var lineStore = {};
-        var userLocationMarker = null;
-        var userAccuracyCircle = null;
-        var tempDraftMarker = null;
-        var editingPointId = null;
 
-        /* Белая подсветка у иконок точек */
         var customIcon = L.divIcon({
             className: 'custom-marker',
-            html: `<img src="logo.png" style="width: 56px; height: auto; filter: drop-shadow(0px 0px 10px rgba(255, 255, 255, 0.95));" />`,
-            iconSize: L.point(56, 56),
-            iconAnchor: L.point(28, 28),
-            popupAnchor: L.point(0, -28)
+            html: `<img src="logo.png" style="width: 40px; height: auto; filter: drop-shadow(0px 0px 8px rgba(255, 255, 255, 0.9));" />`,
+            iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20]
         });
 
-        var clusterGroups = {
+        var premiumIcon = L.divIcon({
+            className: 'custom-marker',
+            html: `<img src="logo.png" style="width: 40px; height: auto; filter: drop-shadow(0px 0px 10px rgba(180, 0, 255, 1));" />`,
+            iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20]
+        });
+
+        // Кластеры (обычные и премиум)
+        var clusters = {
             "Самара": L.markerClusterGroup({ maxClusterRadius: 50 }).addTo(map),
             "Питер": L.markerClusterGroup({ maxClusterRadius: 50 }),
-            "Другое": L.markerClusterGroup({ maxClusterRadius: 50 })
+            "Другое": L.markerClusterGroup({ maxClusterRadius: 50 }),
+            "Премиум": L.markerClusterGroup({ maxClusterRadius: 50, iconCreateFunction: function(cluster) {
+                return L.divIcon({ html: '<div>' + cluster.getChildCount() + '</div>', className: 'premium-cluster', iconSize: [40, 40] });
+            }})
         };
+
         var lineLayer = L.layerGroup().addTo(map);
-        var layers = {
-            "Самара": clusterGroups["Самара"],
-            "Питер": clusterGroups["Питер"],
-            "Другое": clusterGroups["Другое"],
-            "Маршруты (Линии)": lineLayer
+
+        var layers = { 
+            "Самара": clusters["Самара"], 
+            "Питер": clusters["Питер"], 
+            "Другое": clusters["Другое"],
+            "Маршруты (Линии)": lineLayer 
         };
 
-        function isMobile() { return window.innerWidth <= 768; }
+        var markerStore = {}; 
 
-        function showToast(message, isError = false) {
-            var toast = document.getElementById('toast');
-            toast.innerText = message;
-            toast.style.color = isError ? '#ff4d4d' : '#00d4ff';
-            toast.style.borderColor = isError ? '#ff4d4d' : '#00d4ff';
-            toast.style.display = 'block';
-            clearTimeout(toast.timer);
-            toast.timer = setTimeout(function() { toast.style.display = 'none'; }, 3200);
-        }
-
-        /* Копирование текста (координат или ссылки) */
-        window.copyText = function(text, label) {
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text).then(function() {
-                    showToast(label || 'Скопировано!');
-                }).catch(function() {
-                    fallbackCopy(text, label);
-                });
-            } else {
-                fallbackCopy(text, label);
-            }
-        };
-
-        function fallbackCopy(text, label) {
-            var ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast(label || 'Скопировано!');
-            } catch (e) {
-                showToast('Не удалось скопировать', true);
-            }
-            document.body.removeChild(ta);
-        }
-
-        /* Разбор массива картинок с защитой от запятых внутри base64 */
-        function parseImageUrls(rawStr) {
-            if (!rawStr || typeof rawStr !== 'string' || rawStr.trim() === '') return [];
-            var parts = rawStr.split(',');
-            var result = [];
-            for (var i = 0; i < parts.length; i++) {
-                var part = parts[i].trim();
-                if (!part) continue;
-                if (part.startsWith('data:image') && i + 1 < parts.length) {
-                    result.push(part + ',' + parts[i + 1].trim());
-                    i++;
-                } else {
-                    result.push(part);
-                }
-            }
-            return result;
-        }
-
-        /* --- АВТОРИЗАЦИЯ И РОЛИ --- */
-        function applyRoleUI() {
-            document.getElementById('add-point-btn').style.display = isAdmin ? 'flex' : 'none';
-            document.getElementById('add-line-btn').style.display = isAdmin ? 'flex' : 'none';
-            document.getElementById('role-status').innerText = isAdmin ? 'Роль: Админ (полный доступ)' : 'Роль: Гость (только просмотр)';
-            document.getElementById('switch-role-btn').innerText = isAdmin ? 'Выйти из Админа' : 'Войти как Админ';
-        }
-
-        async function checkInitialAuth() {
-            const { data } = await db.auth.getSession();
-            if (data && data.session) {
-                isAdmin = true;
-                document.getElementById('auth-modal').classList.add('hidden');
-                applyRoleUI();
-                loadData();
-            } else {
-                isAdmin = false;
-                applyRoleUI();
-            }
-        }
-
-        document.getElementById('enter-guest-btn').addEventListener('click', function() {
-            isAdmin = false;
-            document.getElementById('auth-modal').classList.add('hidden');
-            applyRoleUI();
-            loadData();
-        });
-
-        document.getElementById('show-admin-login-btn').addEventListener('click', function() {
-            var fields = document.getElementById('admin-login-fields');
-            fields.style.display = fields.style.display === 'flex' ? 'none' : 'flex';
-        });
-
-        document.getElementById('admin-submit-btn').addEventListener('click', async function() {
-            var email = document.getElementById('admin-email').value.trim();
-            var password = document.getElementById('admin-pass').value;
-            if (!email || !password) { showToast('Введите email и пароль', true); return; }
-            const { error } = await db.auth.signInWithPassword({ email: email, password: password });
-            if (error) {
-                showToast('Ошибка входа: ' + error.message, true);
-            } else {
-                isAdmin = true;
-                document.getElementById('auth-modal').classList.add('hidden');
-                showToast('Вы вошли как Админ');
-                applyRoleUI();
-                loadData();
-            }
-        });
-
-        document.getElementById('switch-role-btn').addEventListener('click', async function() {
-            document.getElementById('sidebar').classList.remove('open');
-            if (isAdmin) {
-                await db.auth.signOut();
-                isAdmin = false;
-                closeAddForm();
-                cancelLineMode();
-                applyRoleUI();
-                loadData();
-                showToast('Вы перешли в режим Гостя');
-            } else {
-                document.getElementById('auth-modal').classList.remove('hidden');
-                document.getElementById('admin-login-fields').style.display = 'flex';
-            }
-        });
-
-        /* --- ВЫДВИЖНАЯ ШТОРКА (BOTTOM SHEET) --- */
-        const sheet = document.getElementById('bottom-sheet');
-        const sheetBody = document.getElementById('sheet-body');
-        const dragZone = document.getElementById('sheet-drag-zone');
-        let startY = 0, currentY = 0, isDragging = false;
-
-        function openBottomSheet(htmlContent) {
-            sheetBody.innerHTML = htmlContent;
-            sheetBody.scrollTop = 0;
-            sheet.classList.remove('full');
-            sheet.classList.add('half');
-            updatePhotoSizes();
-        }
-        function closeBottomSheet() { sheet.classList.remove('half', 'full'); }
-        document.getElementById('sheet-close-btn').addEventListener('click', closeBottomSheet);
-
-        map.on('click', function() {
-            if (!document.getElementById('add-form').classList.contains('open') && !isDrawingLine) {
-                closeBottomSheet();
-            }
-        });
-
-        dragZone.addEventListener('touchstart', function(e) {
-            if (e.touches && e.touches.length > 0) {
-                startY = e.touches.item(0).clientY;
-                isDragging = true;
-                sheet.style.transition = 'none';
-            }
-        }, { passive: true });
-
-        dragZone.addEventListener('touchmove', function(e) {
-            if (!isDragging || !e.touches || e.touches.length === 0) return;
-            currentY = e.touches.item(0).clientY;
-            const deltaY = currentY - startY;
-            const baseOffset = sheet.classList.contains('full') ? 0 : window.innerHeight * 0.42;
-            sheet.style.transform = `translateY(${Math.max(0, baseOffset + deltaY)}px)`;
-        }, { passive: true });
-
-        dragZone.addEventListener('touchend', function() {
-            if (!isDragging) return;
-            isDragging = false;
-            sheet.style.transition = 'transform 0.3s cubic-bezier(0.25, 1, 0.5, 1)';
-            sheet.style.transform = '';
-            const deltaY = currentY - startY;
-            if (Math.abs(deltaY) < 20) return;
-            if (deltaY < -50) { sheet.classList.remove('half'); sheet.classList.add('full'); }
-            else if (deltaY > 50) {
-                if (sheet.classList.contains('full')) { sheet.classList.remove('full'); sheet.classList.add('half'); }
-                else closeBottomSheet();
-            }
-            startY = 0; currentY = 0;
-        });
-
-        /* --- ЛУПА (PHOTOSWIPE 5) --- */
-        function updatePhotoSizes() {
-            document.querySelectorAll('.popup-gallery a').forEach(function(link) {
-                const img = new Image();
-                img.onload = function() {
-                    link.setAttribute('data-pswp-width', this.naturalWidth);
-                    link.setAttribute('data-pswp-height', this.naturalHeight);
-                };
-                img.src = link.getAttribute('href');
-            });
-        }
-
-        document.addEventListener('click', function(e) {
-            const link = e.target.closest('.popup-gallery a');
-            if (!link) return;
-            e.preventDefault();
-            e.stopPropagation();
-
-            const gallery = link.closest('.popup-gallery');
-            const links = Array.from(gallery.querySelectorAll('a'));
-            const dataSource = links.map(function(a) {
-                const img = a.querySelector('img');
-                return {
-                    src: a.getAttribute('href'),
-                    w: parseInt(a.getAttribute('data-pswp-width')) || (img && img.naturalWidth) || 1200,
-                    h: parseInt(a.getAttribute('data-pswp-height')) || (img && img.naturalHeight) || 900
-                };
-            });
-
-            if (window.PhotoSwipeLightbox && window.pswpModule) {
-                const lightbox = new window.PhotoSwipeLightbox({
-                    dataSource: dataSource,
-                    pswpModule: window.pswpModule,
-                    showHideAnimationType: 'fade',
-                    closeOnVerticalDrag: true
-                });
-                lightbox.init();
-                lightbox.loadAndOpen(links.indexOf(link));
-            }
-        });
-
-        /* --- ЗАГРУЗКА ДАННЫХ И ПОСТРОЕНИЕ КАРТОЧЕК --- */
-        function buildPointCardHtml(loc) {
-            var urls = parseImageUrls(loc.image_url);
-            var imageHtml = '';
-            if (urls.length > 0) {
-                var singleClass = urls.length === 1 ? ' single-photo' : '';
-                imageHtml = `<div class="popup-gallery${singleClass}">`;
-                urls.forEach(function(url) {
-                    imageHtml += `<a href="${url}" data-pswp-width="1200" data-pswp-height="900"><img src="${url}" alt="Фото" loading="lazy"></a>`;
-                });
-                imageHtml += '</div>';
-            }
-
-            var coordsStr = `${Number(loc.lat).toFixed(5)}, ${Number(loc.lng).toFixed(5)}`;
-            var shareUrl = `${window.location.origin}${window.location.pathname}?point=${loc.id}`;
-            var yandexUrl = `https://yandex.ru/maps/?rtext=~${loc.lat},${loc.lng}`;
-
-            var adminHtml = '';
-            if (isAdmin) {
-                adminHtml = `
-                    <div class="admin-actions">
-                        <button class="edit-btn" onclick="startEditPoint(${loc.id})">✏️ Изменить</button>
-                        <button class="delete-btn" onclick="deletePoint(${loc.id})">🗑 Удалить</button>
-                    </div>
-                `;
-            }
-
-            return `
-                <div class="card-content">
-                    <b>${loc.name}</b>
-                    <div class="card-coords">${coordsStr}</div>
-                    <div class="card-desc">${loc.description || 'Без описания'}</div>
-                    ${imageHtml}
-                    <div class="action-grid">
-                        <button class="action-btn" onclick="copyText('${coordsStr}', 'Координаты скопированы!')">📋 Координаты</button>
-                        <button class="action-btn" onclick="copyText('${shareUrl}', 'Ссылка на точку скопирована!')">🔗 Поделиться</button>
-                        <a class="action-btn full-width" href="${yandexUrl}" target="_blank" rel="noopener">🧭 Маршрут в Яндекс.Картах</a>
-                    </div>
-                    ${adminHtml}
-                </div>
-            `;
-        }
-
-        function buildLineCardHtml(loc) {
-            var adminHtml = '';
-            if (isAdmin) {
-                adminHtml = `
-                    <div class="admin-actions">
-                        <button class="edit-btn" onclick="startEditLine(${loc.id})">✏️ Изменить линию</button>
-                        <button class="delete-btn" onclick="deletePoint(${loc.id})">🗑 Удалить</button>
-                    </div>
-                `;
-            }
-            return `
-                <div class="card-content">
-                    <b>${loc.name || 'Маршрут'}</b>
-                    <div class="card-desc">Точек в треке: ${Array.isArray(loc.coordinates) ? loc.coordinates.length : 0}</div>
-                    ${adminHtml}
-                </div>
-            `;
+        function showToast(msg, isError = false) {
+            var t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.color = isError ? '#ff4d4d' : '#00d4ff';
+            t.style.borderColor = isError ? '#ff4d4d' : '#00d4ff';
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 3000);
         }
 
         async function loadData() {
-            try {
-                const { data, error } = await db.from('locations').select('*');
-                if (error) throw error;
+            const { data, error } = await db.from('locations').select('*');
+            if (error) { showToast('Ошибка БД', true); return; }
 
-                Object.values(clusterGroups).forEach(function(g) { g.clearLayers(); });
-                lineLayer.clearLayers();
-                document.getElementById('location-list').innerHTML = '';
-                allLocationsData = {};
-                allPoints = [];
-                markerStore = {};
-                lineStore = {};
-                var count = 0;
+            Object.values(clusters).forEach(c => c.clearLayers());
+            lineLayer.clearLayers();
+            document.getElementById('location-list').innerHTML = '';
+            markerStore = {};
+            var count = 0;
 
-                data.forEach(function(loc) {
-                    allLocationsData[loc.id] = loc;
-
-                    if (loc.geometry_type === 'LineString') {
-                        try {
-                            var coords = typeof loc.coordinates === 'string' ? JSON.parse(loc.coordinates) : loc.coordinates;
-                            loc.coordinates = coords;
-                            if (Array.isArray(coords) && coords.length > 0) {
-                                var poly = L.polyline(coords, { color: '#ffffff', weight: 2.5, opacity: 0.85, lineJoin: 'round' }).addTo(lineLayer);
-                                poly.on('click', function(e) {
-                                    if (isDrawingLine) return;
-                                    L.DomEvent.stopPropagation(e);
-                                    var lHtml = buildLineCardHtml(loc);
-                                    if (isMobile()) {
-                                        openBottomSheet(lHtml);
-                                    } else {
-                                        poly.bindPopup(lHtml).openPopup(e.latlng);
-                                    }
-                                });
-                                lineStore[loc.id] = poly;
-                                count++;
-                            }
-                        } catch(e) {}
-                        return;
-                    }
-
-                    var cardHtml = buildPointCardHtml(loc);
-                    var marker = L.marker(L.latLng(loc.lat, loc.lng), { icon: customIcon });
-
-                    marker.on('click', function(e) {
-                        if (isDrawingLine) return;
-                        L.DomEvent.stopPropagation(e);
-                        var freshHtml = buildPointCardHtml(allLocationsData[loc.id]);
-                        if (isMobile()) {
-                            openBottomSheet(freshHtml);
-                            const targetPoint = map.project(L.latLng(loc.lat, loc.lng), map.getZoom());
-                            targetPoint.y += window.innerHeight * 0.18;
-                            map.panTo(map.unproject(targetPoint, map.getZoom()), { animate: true });
-                        } else {
-                            marker.unbindPopup();
-                            marker.bindPopup(freshHtml).openPopup();
-                            setTimeout(updatePhotoSizes, 50);
+            data.forEach(loc => {
+                if (loc.geometry_type === 'LineString') {
+                    try {
+                        if (Array.isArray(loc.coordinates) && loc.coordinates.length > 0) {
+                            L.polyline(loc.coordinates, { color: '#ffffff', weight: 4, opacity: 0.85 }).addTo(lineLayer);
                         }
-                    });
-
-                    markerStore[loc.id] = marker;
-                    var layerName = loc.layer ? loc.layer.trim().toLowerCase() : '';
-                    var targetGroupKey = "Другое";
-                    if (layerName.includes('питер') || layerName.includes('piter')) targetGroupKey = "Питер";
-                    else if (layerName.includes('самара') || layerName.includes('samara')) targetGroupKey = "Самара";
-
-                    clusterGroups[targetGroupKey].addLayer(marker);
-                    allPoints.push({ id: loc.id, name: loc.name, layer: targetGroupKey, lat: loc.lat, lng: loc.lng, marker: marker, group: clusterGroups[targetGroupKey] });
-                    count++;
-                });
-
-                document.getElementById('location-count').innerText = `Объектов на карте: ${count}`;
-                allPoints.sort(function(a, b) { return a.name.localeCompare(b.name); });
-                renderList(allPoints);
-                openSharedPointIfPresent();
-            } catch (err) {
-                document.getElementById('location-list').innerHTML = "<p style='color:red;'>Ошибка загрузки данных</p>";
-            }
-        }
-
-        function openSharedPointIfPresent() {
-            var params = new URLSearchParams(window.location.search);
-            var pointId = params.get('point');
-            if (pointId && markerStore[pointId]) {
-                var target = allPoints.find(function(p) { return String(p.id) === String(pointId); });
-                if (target) {
-                    if (!map.hasLayer(target.group)) map.addLayer(target.group);
-                    target.group.zoomToShowLayer(target.marker, function() {
-                        target.marker.fire('click');
-                    });
-                    window.history.replaceState({}, document.title, window.location.pathname);
+                    } catch(e) {}
+                    return;
                 }
-            }
+
+                // ПРОВЕРКА ПРЕМИУМА
+                if (loc.is_premium && !isPremiumUser && !isAdmin) return; // Если премиум и нет доступа — не показываем
+
+                var imgHtml = '';
+                if (loc.image_url && loc.image_url.trim() !== '') {
+                    var urls = loc.image_url.split(',').map(s => s.trim()).filter(s => s);
+                    imgHtml = `<div class="popup-gallery">`;
+                    urls.forEach(url => { imgHtml += `<a href="${url}" data-pswp-width="800" data-pswp-height="600"><img src="${url}" onerror="this.style.display='none'"></a>`; });
+                    imgHtml += `</div>`;
+                }
+
+                // Кнопки для админа
+                var adminHtml = '';
+                if (isAdmin) {
+                    adminHtml += `<button class="delete-btn" onclick="deletePoint(${loc.id})">Удалить</button>`;
+                    adminHtml += `<button class="premium-btn" onclick="togglePremium(${loc.id}, ${loc.is_premium})">${loc.is_premium ? 'Убрать премиум' : 'Сделать премиум'}</button>`;
+                }
+
+                var popupContent = `
+                    <div class="popup-content">
+                        <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b><br><br>${loc.description || ''}${imgHtml}
+                        ${adminHtml}
+                    </div>
+                `;
+
+                var marker = L.marker([loc.lat, loc.lng], { icon: loc.is_premium ? premiumIcon : customIcon }).bindPopup(popupContent);
+                markerStore[loc.id] = marker;
+
+                if (loc.is_premium) {
+                    // Если премиум и есть доступ — добавляем в слой "Премиум" (он не в списке слоев)
+                    clusters["Премиум"].addLayer(marker);
+                    if (map.hasLayer(clusters["Премиум"])) map.removeLayer(clusters["Премиум"]);
+                    map.addLayer(clusters["Премиум"]);
+                } else {
+                    var lName = loc.layer ? loc.layer.trim().toLowerCase() : '';
+                    if (lName.includes('питер') || lName.includes('piter')) clusters["Питер"].addLayer(marker);
+                    else if (lName.includes('самара') || lName.includes('samara')) clusters["Самара"].addLayer(marker);
+                    else clusters["Другое"].addLayer(marker);
+                }
+                count++;
+            });
+
+            document.getElementById('location-count').innerText = `Точек: ${count}`;
+            renderList(data.filter(l => !l.is_premium || isPremiumUser || isAdmin));
         }
 
-        function renderList(points) {
-            var listContainer = document.getElementById('location-list');
-            listContainer.innerHTML = '';
-            points.forEach(function(loc) {
+        function renderList(data) {
+            var container = document.getElementById('location-list');
+            container.innerHTML = '';
+            data.filter(l => l.geometry_type !== 'LineString').sort((a,b) => a.name.localeCompare(b.name)).forEach(loc => {
                 var div = document.createElement('div');
                 div.className = 'location-item';
-                div.innerHTML = `<strong>${loc.name}</strong><span>${loc.layer}</span>`;
-                div.onclick = function() {
-                    if (!map.hasLayer(loc.group)) map.addLayer(loc.group);
-                    loc.group.zoomToShowLayer(loc.marker, function() {
-                        loc.marker.fire('click');
-                    });
-                    if (isMobile()) document.getElementById('sidebar').classList.remove('open');
+                div.innerHTML = `<strong>${loc.name} ${loc.is_premium ? '⭐' : ''}</strong>`;
+                div.onclick = () => {
+                    map.flyTo([loc.lat, loc.lng], 14, { duration: 1.5 });
+                    if (markerStore[loc.id]) markerStore[loc.id].openPopup();
+                    if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
                 };
-                listContainer.appendChild(div);
+                container.appendChild(div);
             });
         }
 
-        map.on('overlayadd', function(e) { if (e.name === 'Питер') map.flyTo(L.latLng(59.934127, 30.305973), 10, { duration: 1.5 }); });
-        map.on('overlayremove', function(e) { if (e.name === 'Питер') map.flyTo(L.latLng(53.195873, 50.100193), 10, { duration: 1.5 }); });
-        L.control.layers(null, layers, { collapsed: true, position: 'topright' }).addTo(map);
-
-        document.getElementById('menu-btn').addEventListener('click', function() { document.getElementById('sidebar').classList.toggle('open'); });
-        document.getElementById('search-input').addEventListener('input', function(e) {
-            var text = e.target.value.toLowerCase();
-            renderList(allPoints.filter(function(p) { return p.name.toLowerCase().includes(text); }));
-        });
-
-        /* --- ГЕОЛОКАЦИЯ GPS --- */
-        document.getElementById('locate-btn').addEventListener('click', function() {
-            if (!navigator.geolocation) { showToast('Браузер не поддерживает геолокацию', true); return; }
-            showToast('Определяем местоположение...');
-            navigator.geolocation.getCurrentPosition(
-                function(pos) {
-                    var latlng = L.latLng(pos.coords.latitude, pos.coords.longitude);
-                    var accuracy = pos.coords.accuracy;
-                    map.flyTo(latlng, 16, { duration: 1.2 });
-                    if (userLocationMarker) {
-                        userLocationMarker.setLatLng(latlng);
-                        userAccuracyCircle.setLatLng(latlng).setRadius(accuracy);
-                    } else {
-                        userAccuracyCircle = L.circle(latlng, { radius: accuracy, color: '#00d4ff', fillColor: '#00d4ff', fillOpacity: 0.15, weight: 1 }).addTo(map);
-                        userLocationMarker = L.circleMarker(latlng, { radius: 9, fillColor: '#00d4ff', color: '#ffffff', weight: 3, opacity: 1, fillOpacity: 1 }).addTo(map).bindPopup(`Вы здесь (точность ~${Math.round(accuracy)} м)`);
-                    }
-                    userLocationMarker.openPopup();
-                },
-                function(err) {
-                    if (err.code === 1) showToast('Доступ к геолокации запрещён в настройках браузера', true);
-                    else showToast('Не удалось определить координаты. Включите GPS', true);
-                },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-            );
-        });
-
-        /* --- СЖАТИЕ И ЗАГРУЗКА ФОТО --- */
-        document.getElementById('form-files').addEventListener('change', function(e) {
-            var count = e.target.files ? e.target.files.length : 0;
-            document.getElementById('file-count').innerText = count > 0 ? `Выбрано файлов: ${count}` : 'Файлы не выбраны';
-        });
-
-        function compressImage(file) {
-            return new Promise(function(resolve) {
-                var reader = new FileReader();
-                reader.onload = function(event) {
-                    var img = new Image();
-                    img.onload = function() {
-                        var canvas = document.createElement('canvas');
-                        var maxDim = 1280;
-                        var w = img.width, h = img.height;
-                        if (w > maxDim || h > maxDim) {
-                            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-                            else { w = Math.round(w * maxDim / h); h = maxDim; }
-                        }
-                        canvas.width = w; canvas.height = h;
-                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                        canvas.toBlob(function(blob) {
-                            resolve({ blob: blob, dataUrl: canvas.toDataURL('image/jpeg', 0.8) });
-                        }, 'image/jpeg', 0.8);
-                    };
-                    img.src = event.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        /* --- ДОБАВЛЕНИЕ И РЕДАКТИРОВАНИЕ ТОЧЕК --- */
-        var newLat = 0, newLng = 0;
-
-        function setDraftPoint(latlng) {
-            newLat = latlng.lat; newLng = latlng.lng;
-            document.getElementById('coords-hint').innerText = `Координаты: ${newLat.toFixed(5)}, ${newLng.toFixed(5)} (пин можно двигать)`;
-            if (!tempDraftMarker) {
-                tempDraftMarker = L.marker(latlng, { draggable: true }).addTo(map);
-                tempDraftMarker.on('dragend', function(ev) {
-                    var pos = ev.target.getLatLng();
-                    newLat = pos.lat; newLng = pos.lng;
-                    document.getElementById('coords-hint').innerText = `Координаты: ${newLat.toFixed(5)}, ${newLng.toFixed(5)}`;
-                });
+        // Вход в клуб
+        document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
+        document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
+        document.getElementById('club-activate-btn').onclick = () => {
+            if (document.getElementById('club-password-input').value === CLUB_PASSWORD) {
+                isPremiumUser = true;
+                showToast('Добро пожаловать в клуб!');
+                document.getElementById('club-modal').style.display = 'none';
+                loadData();
             } else {
-                tempDraftMarker.setLatLng(latlng);
+                showToast('Неверный пароль', true);
             }
-        }
+        };
 
-        function onMapClickForPoint(e) { setDraftPoint(e.latlng); }
-
-        function closeAddForm() {
-            document.getElementById('add-form').classList.remove('open');
-            map.off('click', onMapClickForPoint);
-            if (tempDraftMarker) { map.removeLayer(tempDraftMarker); tempDraftMarker = null; }
-            newLat = 0; newLng = 0;
-            editingPointId = null;
-            document.getElementById('form-title').innerText = 'Добавить точку';
-            document.getElementById('form-name').value = '';
-            document.getElementById('form-desc').value = '';
-            document.getElementById('form-images').value = '';
-            document.getElementById('form-files').value = '';
-            document.getElementById('file-count').innerText = 'Файлы не выбраны';
-            document.getElementById('coords-hint').innerText = 'Кликни по карте, чтобы поставить пин';
-        }
-
-        document.getElementById('add-point-btn').addEventListener('click', function() {
-            var form = document.getElementById('add-form');
-            if (form.classList.contains('open')) {
-                closeAddForm();
-            } else {
-                cancelLineMode();
-                closeBottomSheet();
+        // Админ-функции
+        window.deletePoint = async (id) => {
+            if (prompt('Пароль для удаления:') !== TEAM_PASSWORD) { showToast('Неверный пароль', true); return; }
+            if (confirm('Удалить?')) {
+                await db.from('locations').delete().eq('id', id);
+                showToast('Удалено');
                 map.closePopup();
-                editingPointId = null;
-                document.getElementById('form-title').innerText = 'Добавить точку';
-                form.classList.add('open');
-                showToast('Кликни по карте, чтобы выбрать место');
-                map.on('click', onMapClickForPoint);
+                loadData();
             }
-        });
-
-        window.startEditPoint = function(id) {
-            var loc = allLocationsData[id];
-            if (!loc) return;
-            cancelLineMode();
-            closeBottomSheet();
-            map.closePopup();
-
-            editingPointId = id;
-            document.getElementById('form-title').innerText = 'Редактировать точку';
-            document.getElementById('form-name').value = loc.name || '';
-            document.getElementById('form-desc').value = loc.description || '';
-            document.getElementById('form-images').value = loc.image_url || '';
-            document.getElementById('form-layer').value = loc.layer || 'Самара';
-            document.getElementById('form-files').value = '';
-            document.getElementById('file-count').innerText = 'Файлы не выбраны';
-
-            setDraftPoint(L.latLng(loc.lat, loc.lng));
-            document.getElementById('add-form').classList.add('open');
-            map.on('click', onMapClickForPoint);
-            showToast('Измените данные или передвиньте пин');
         };
 
-        document.getElementById('form-cancel').addEventListener('click', closeAddForm);
+        window.togglePremium = async (id, currentStatus) => {
+            const { error } = await db.from('locations').update({ is_premium: !currentStatus }).eq('id', id);
+            if (error) showToast('Ошибка: ' + error.message, true);
+            else { showToast('Статус изменён'); map.closePopup(); loadData(); }
+        };
 
-        document.getElementById('form-save').addEventListener('click', async function() {
-            var name = document.getElementById('form-name').value.trim();
-            var desc = document.getElementById('form-desc').value.trim();
-            var manualUrls = document.getElementById('form-images').value.trim();
+        // Добавление точки
+        document.getElementById('add-point-btn').onclick = () => {
+            if (!isAdmin) { 
+                if (prompt('Пароль администратора:') === TEAM_PASSWORD) { isAdmin = true; showToast('Админ-режим'); } 
+                else { showToast('Доступ запрещен', true); return; }
+            }
+            document.getElementById('add-form').classList.toggle('open');
+        };
+
+        var newLat = 0, newLng = 0;
+        map.on('click', (e) => { if (document.getElementById('add-form').classList.contains('open')) { newLat = e.latlng.lat; newLng = e.latlng.lng; } });
+
+        document.getElementById('form-save').onclick = async () => {
+            var name = document.getElementById('form-name').value;
+            var desc = document.getElementById('form-desc').value;
             var layer = document.getElementById('form-layer').value;
-            var fileInput = document.getElementById('form-files');
-            var saveBtn = document.getElementById('form-save');
+            var isPrem = document.getElementById('form-type').value === 'true';
+            var pass = document.getElementById('form-password').value;
 
-            if (!name || newLat === 0) { showToast('Введи название и выбери место на карте!', true); return; }
+            if (!name || newLat === 0) { showToast('Заполни поля', true); return; }
+            if (pass !== TEAM_PASSWORD) { showToast('Неверный пароль', true); return; }
 
-            saveBtn.disabled = true;
-            saveBtn.innerText = 'Сохранение...';
-            var finalUrls = parseImageUrls(manualUrls);
-
-            if (fileInput.files && fileInput.files.length > 0) {
-                for (var i = 0; i < fileInput.files.length; i++) {
-                    var compressed = await compressImage(fileInput.files.item(i));
-                    var fileName = `${Date.now()}_${i}.jpg`;
-                    const { error: uploadErr } = await db.storage.from('photos').upload(fileName, compressed.blob, { contentType: 'image/jpeg' });
-                    if (!uploadErr) {
-                        const { data: pubData } = db.storage.from('photos').getPublicUrl(fileName);
-                        finalUrls.push(pubData.publicUrl);
-                    } else {
-                        finalUrls.push(compressed.dataUrl);
-                    }
-                }
-            }
-
-            var payload = {
-                name: name,
-                description: desc,
-                image_url: finalUrls.join(', '),
-                lat: newLat,
-                lng: newLng,
-                layer: layer,
-                geometry_type: 'Point',
-                coordinates: '[]'
-            };
-
-            var dbRes = editingPointId
-                ? await db.from('locations').update(payload).eq('id', editingPointId)
-                : await db.from('locations').insert([payload]);
-
-            saveBtn.disabled = false;
-            saveBtn.innerText = 'Сохранить точку';
-
-            if (dbRes.error) {
-                showToast('Ошибка: ' + dbRes.error.message, true);
-            } else {
-                showToast(editingPointId ? 'Точка обновлена!' : 'Точка добавлена!');
-                closeAddForm();
-                loadData();
-            }
-        });
-
-        /* --- ВЫДВИЖНАЯ ПАНЕЛЬ РИСОВАНИЯ И РЕДАКТИРОВАНИЯ ЛИНИЙ --- */
-        var isDrawingLine = false;
-        var editingLineId = null;
-        var draftLineCoords = [];
-        var draftPolyline = null;
-        var vertexLayer = L.layerGroup().addTo(map);
-
-        const lineDrawer = document.getElementById('line-drawer');
-        const lineToggleText = document.getElementById('line-toggle-text');
-
-        document.getElementById('line-drawer-toggle').addEventListener('click', function() {
-            lineDrawer.classList.toggle('minimized');
-            lineToggleText.innerText = lineDrawer.classList.contains('minimized') ? 'Развернуть ▴' : 'Свернуть ▾';
-        });
-
-        function updateLineDrawerHeader() {
-            var prefix = editingLineId ? 'Редактирование маршрута' : 'Новый маршрут';
-            document.getElementById('line-drawer-title').innerText = `${prefix} (точек: ${draftLineCoords.length})`;
-        }
-
-        function renderEditableVertices() {
-            vertexLayer.clearLayers();
-            if (!draftPolyline) {
-                draftPolyline = L.polyline(draftLineCoords, { color: '#ffc107', weight: 3, dashArray: '6, 6' }).addTo(map);
-            } else {
-                draftPolyline.setLatLngs(draftLineCoords);
-            }
-
-            draftLineCoords.forEach(function(coord, idx) {
-                var vIcon = L.divIcon({ className: 'vertex-handle', iconSize: [16, 16], iconAnchor: [8, 8] });
-                var vMarker = L.marker(coord, { icon: vIcon, draggable: true }).addTo(vertexLayer);
-                
-                vMarker.on('drag', function(ev) {
-                    var pos = ev.target.getLatLng();
-                    draftLineCoords[idx] = [pos.lat, pos.lng];
-                    draftPolyline.setLatLngs(draftLineCoords);
-                });
-                vMarker.on('dragend', function() {
-                    renderEditableVertices();
-                });
-                vMarker.on('click', function(ev) {
-                    L.DomEvent.stopPropagation(ev);
-                    if (draftLineCoords.length > 2) {
-                        draftLineCoords.splice(idx, 1);
-                        updateLineDrawerHeader();
-                        renderEditableVertices();
-                        showToast('Узел удалён');
-                    }
-                });
-
-                // Промежуточный плюсик между узлами для вставки точки при редактировании
-                if (idx < draftLineCoords.length - 1) {
-                    var nextCoord = draftLineCoords[idx + 1];
-                    var midLat = (coord[0] + nextCoord[0]) / 2;
-                    var midLng = (coord[1] + nextCoord[1]) / 2;
-                    var midIcon = L.divIcon({ className: 'vertex-mid-handle', iconSize: [12, 12], iconAnchor: [6, 6] });
-                    var midMarker = L.marker([midLat, midLng], { icon: midIcon }).addTo(vertexLayer);
-                    midMarker.on('click', function(ev) {
-                        L.DomEvent.stopPropagation(ev);
-                        draftLineCoords.splice(idx + 1, 0, [midLat, midLng]);
-                        updateLineDrawerHeader();
-                        renderEditableVertices();
-                    });
-                }
-            });
-        }
-
-        function onMapClickForLine(e) {
-            draftLineCoords.push([e.latlng.lat, e.latlng.lng]);
-            updateLineDrawerHeader();
-            renderEditableVertices();
-        }
-
-        function cancelLineMode() {
-            isDrawingLine = false;
-            editingLineId = null;
-            draftLineCoords = [];
-            map.off('click', onMapClickForLine);
-            if (draftPolyline) { map.removeLayer(draftPolyline); draftPolyline = null; }
-            vertexLayer.clearLayers();
-            lineDrawer.classList.remove('open', 'minimized');
-            lineToggleText.innerText = 'Свернуть ▾';
-            document.getElementById('line-name').value = '';
-        }
-
-        document.getElementById('add-line-btn').addEventListener('click', function() {
-            if (isDrawingLine) {
-                cancelLineMode();
-                return;
-            }
-            closeAddForm();
-            closeBottomSheet();
-            map.closePopup();
-
-            isDrawingLine = true;
-            editingLineId = null;
-            draftLineCoords = [];
-            updateLineDrawerHeader();
-            lineDrawer.classList.remove('minimized');
-            lineDrawer.classList.add('open');
-            map.on('click', onMapClickForLine);
-            showToast('Кликайте по карте для прокладки маршрута');
-        });
-
-        window.startEditLine = function(id) {
-            var loc = allLocationsData[id];
-            if (!loc || !Array.isArray(loc.coordinates)) return;
-            closeAddForm();
-            closeBottomSheet();
-            map.closePopup();
-
-            if (lineStore[id]) lineLayer.removeLayer(lineStore[id]);
-
-            isDrawingLine = true;
-            editingLineId = id;
-            draftLineCoords = JSON.parse(JSON.stringify(loc.coordinates));
-            document.getElementById('line-name').value = loc.name || '';
-            updateLineDrawerHeader();
-            renderEditableVertices();
-
-            lineDrawer.classList.remove('minimized');
-            lineDrawer.classList.add('open');
-            map.on('click', onMapClickForLine);
-            showToast('Двигайте жёлтые точки или кликайте по карте для продолжения');
+            const { error } = await db.from('locations').insert([{ name, description: desc, lat: newLat, lng: newLng, layer, is_premium: isPrem, geometry_type: 'Point', coordinates: '[]' }]);
+            if (error) showToast('Ошибка: ' + error.message, true);
+            else { showToast('Добавлено'); document.getElementById('add-form').classList.remove('open'); loadData(); }
         };
 
-        document.getElementById('line-undo-btn').addEventListener('click', function() {
-            if (draftLineCoords.length > 0) {
-                draftLineCoords.pop();
-                updateLineDrawerHeader();
-                renderEditableVertices();
-            }
-        });
+        document.getElementById('form-cancel').onclick = () => document.getElementById('add-form').classList.remove('open');
+        document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('search-input').oninput = (e) => { renderList(data.filter(l => !l.is_premium || isPremiumUser || isAdmin).filter(l => l.name.toLowerCase().includes(e.target.value.toLowerCase()))); }
 
-        document.getElementById('line-clear-btn').addEventListener('click', function() {
-            draftLineCoords = [];
-            updateLineDrawerHeader();
-            renderEditableVertices();
-        });
-
-        document.getElementById('line-cancel-btn').addEventListener('click', function() {
-            var wasEditing = editingLineId;
-            cancelLineMode();
-            if (wasEditing) loadData();
-        });
-
-        document.getElementById('line-save-btn').addEventListener('click', async function() {
-            if (draftLineCoords.length < 2) {
-                showToast('Добавьте минимум 2 точки для маршрута!', true);
-                return;
-            }
-            var lineName = document.getElementById('line-name').value.trim() || 'Маршрут';
-            var saveBtn = document.getElementById('line-save-btn');
-            saveBtn.disabled = true;
-            saveBtn.innerText = 'Сохранение...';
-
-            var payload = {
-                name: lineName,
-                description: '',
-                lat: draftLineCoords[0][0],
-                lng: draftLineCoords[0][1],
-                layer: 'Маршруты (Линии)',
-                geometry_type: 'LineString',
-                coordinates: draftLineCoords
-            };
-
-            var res = editingLineId
-                ? await db.from('locations').update(payload).eq('id', editingLineId)
-                : await db.from('locations').insert([payload]);
-
-            saveBtn.disabled = false;
-            saveBtn.innerText = 'Сохранить маршрут';
-
-            if (res.error) {
-                showToast('Ошибка: ' + res.error.message, true);
-            } else {
-                showToast(editingLineId ? 'Маршрут обновлён!' : 'Маршрут сохранён!');
-                cancelLineMode();
-                loadData();
-            }
-        });
-
-        /* --- УДАЛЕНИЕ ТОЧКИ ИЛИ ЛИНИИ --- */
-        window.deletePoint = async function(id) {
-            if (!isAdmin) return;
-            if (confirm('Точно удалить этот объект?')) {
-                const { error } = await db.from('locations').delete().eq('id', id);
-                if (error) {
-                    showToast('Ошибка при удалении: ' + error.message, true);
-                } else {
-                    map.closePopup();
-                    closeBottomSheet();
-                    showToast('Удалено!');
-                    loadData();
-                }
-            }
-        };
-
-        checkInitialAuth();
+        L.control.layers(null, layers, { collapsed: false, position: 'topright' }).addTo(map);
+        loadData();
     </script>
 </body>
 </html>
