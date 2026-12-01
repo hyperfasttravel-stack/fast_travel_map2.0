@@ -465,4 +465,49 @@
         map.on('click', (e) => { 
             if (document.getElementById('add-form').classList.contains('open')) { 
                 newLat = e.latlng.lat; 
-                newLng = e.latlng.lng
+                newLng = e.latlng.lng; 
+                showToast('Координаты выбраны');
+            } 
+        });
+
+        document.getElementById('form-save').onclick = async () => {
+            if (!isAdmin) return;
+            var name = document.getElementById('form-name').value;
+            var desc = document.getElementById('form-desc').value;
+            var layer = document.getElementById('form-layer').value;
+            var isPrem = document.getElementById('form-type').value === 'true';
+
+            if (!name || newLat === 0) { showToast('Введи название и кликни по карте!', true); return; }
+
+            const { error } = await db.from('locations').insert([{ name, description: desc, lat: newLat, lng: newLng, layer, is_premium: isPrem, geometry_type: 'Point', coordinates: '[]' }]);
+            if (error) showToast('Ошибка: ' + error.message, true);
+            else { 
+                showToast('Добавлено'); 
+                document.getElementById('add-form').classList.remove('open'); 
+                document.getElementById('form-name').value = '';
+                newLat = 0; newLng = 0;
+                loadData(); 
+            }
+        };
+
+        document.getElementById('form-cancel').onclick = () => { document.getElementById('add-form').classList.remove('open'); newLat = 0; newLng = 0; };
+        document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
+
+        document.querySelectorAll('.list-filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.list-filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                renderList(this.dataset.filter, document.getElementById('search-input').value);
+            });
+        });
+
+        document.getElementById('search-input').addEventListener('input', function(e) {
+            var activeFilter = document.querySelector('.list-filter-btn.active').dataset.filter;
+            renderList(activeFilter, e.target.value);
+        });
+
+        document.getElementById('locate-btn').onclick = () => { map.locate({setView: true, maxZoom: 14}); };
+        map.on('locationfound', function(e) { L.marker(e.latlng, { icon: customIcon }).addTo(map).bindPopup('Вы здесь!').openPopup(); });
+    </script>
+</body>
+</html>
