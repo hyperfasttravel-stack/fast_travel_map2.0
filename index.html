@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v11)</title>
+    <title>Fast Travel | Карта маршрутов (v12)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -61,10 +61,10 @@
         /* Кнопки на карте */
         #menu-btn { position: fixed; top: 15px; left: 15px; z-index: 3000; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 8px; padding: 8px 12px; font-size: 20px; cursor: pointer; display: none; }
         
-        /* Кнопки в правом нижнем углу (столбиком) */
-        #club-btn { position: fixed; bottom: 170px; right: 20px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; display: none; }
-        #add-point-btn { position: fixed; bottom: 30px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: none; align-items: center; justify-content: center; }
-        #locate-btn { position: fixed; bottom: 100px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        /* Кнопки в правом нижнем углу (столбиком, опущены ниже) */
+        #club-btn { position: fixed; bottom: 180px; right: 20px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; display: none; }
+        #locate-btn { position: fixed; bottom: 110px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        #add-point-btn { position: fixed; bottom: 40px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: none; align-items: center; justify-content: center; }
 
         #sidebar { position: fixed; top: 0; left: -320px; width: 300px; height: 100%; background-color: #2a2a2a; color: white; overflow-y: auto; z-index: 2000; padding: 60px 20px 20px 20px; box-sizing: border-box; transition: left 0.3s; }
         #sidebar.open { left: 0; }
@@ -306,11 +306,11 @@
                     </div>
                 `;
 
-                // ВАЖНО: Добавляем popupAnchor и autoPan, чтобы на телефоне попап не перекрывал точку
                 var marker = L.marker([loc.lat, loc.lng], { 
                     icon: loc.is_premium ? premiumIcon : customIcon,
-                    riseOnHover: true
-                }).bindPopup(popupContent, { autoPan: true, autoPanPadding: [20, 20] });
+                    riseOnHover: true,
+                    autoPan: true
+                }).bindPopup(popupContent, { autoPanPadding: [20, 20] });
                 
                 markerStore[loc.id] = marker;
 
