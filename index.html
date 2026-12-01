@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v10)</title>
+    <title>Fast Travel | Карта маршрутов (v11)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -58,9 +58,11 @@
             .leaflet-popup-close-button { width: 40px !important; height: 40px !important; font-size: 30px !important; top: 10px !important; right: 10px !important; color: #00d4ff !important; }
         }
 
-        /* Кнопки */
+        /* Кнопки на карте */
         #menu-btn { position: fixed; top: 15px; left: 15px; z-index: 3000; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 8px; padding: 8px 12px; font-size: 20px; cursor: pointer; display: none; }
-        #club-btn { position: fixed; bottom: 100px; right: 90px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; display: none; }
+        
+        /* Кнопки в правом нижнем углу (столбиком) */
+        #club-btn { position: fixed; bottom: 170px; right: 20px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; display: none; }
         #add-point-btn { position: fixed; bottom: 30px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: none; align-items: center; justify-content: center; }
         #locate-btn { position: fixed; bottom: 100px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: none; align-items: center; justify-content: center; }
 
@@ -98,7 +100,6 @@
 </head>
 <body>
 
-    <!-- Экран входа -->
     <div id="login-screen">
         <div class="login-box">
             <h2>Fast Travel Map</h2>
@@ -216,7 +217,6 @@
             iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20]
         });
 
-        // Кластеры
         var clusters = {
             "Самара": L.markerClusterGroup({ maxClusterRadius: 50, iconCreateFunction: function(cluster) { return L.divIcon({ html: '<div>' + cluster.getChildCount() + '</div>', className: 'marker-cluster marker-cluster-small', iconSize: new L.Point(40, 40) }); } }),
             "Питер": L.markerClusterGroup({ maxClusterRadius: 50, iconCreateFunction: function(cluster) { return L.divIcon({ html: '<div>' + cluster.getChildCount() + '</div>', className: 'marker-cluster marker-cluster-small', iconSize: new L.Point(40, 40) }); } }),
@@ -229,9 +229,7 @@
             })
         };
 
-        // Линии маршрутов УБРАНЫ. Оставлен только слой для них (пустой)
         var lineLayer = L.layerGroup().addTo(map);
-
         var layers = { 
             "Самара": clusters["Самара"], 
             "Питер": clusters["Питер"], 
@@ -251,22 +249,16 @@
             setTimeout(() => t.style.display = 'none', 3000);
         }
 
-        // Функция копирования ссылки
         function sharePoint(name, lat, lng) {
             var url = `${window.location.origin}${window.location.pathname}?lat=${lat}&lng=${lng}`;
             if (navigator.share) {
-                navigator.share({
-                    title: name,
-                    text: `Точка на карте Fast Travel: ${name}`,
-                    url: url
-                }).catch(() => {});
+                navigator.share({ title: name, text: `Точка на карте: ${name}`, url: url }).catch(() => {});
             } else {
                 navigator.clipboard.writeText(url);
                 showToast('Ссылка скопирована!');
             }
         }
 
-        // Функция для построения маршрута (открывает Яндекс.Карты в новом окне)
         function buildRoute(lat, lng) {
             window.open(`https://yandex.ru/maps/?rtext=~${lat},${lng}&rtt=auto`, '_blank');
         }
@@ -282,15 +274,10 @@
             allLocations = data;
             var count = 0;
 
-            if (!map.hasLayer(clusters["Премиум"])) {
-                map.addLayer(clusters["Премиум"]);
-            }
+            if (!map.hasLayer(clusters["Премиум"])) map.addLayer(clusters["Премиум"]);
 
             data.forEach(loc => {
-                // Линии больше не отрисовываем (пропускаем)
-                if (loc.geometry_type === 'LineString') {
-                    return;
-                }
+                if (loc.geometry_type === 'LineString') return;
 
                 if (loc.is_premium && !isPremiumUser && !isAdmin) return;
 
@@ -308,7 +295,6 @@
                     adminHtml += `<button class="premium-btn action-btn" onclick="togglePremium(${loc.id}, ${loc.is_premium})">${loc.is_premium ? 'Убрать премиум' : 'Сделать премиум'}</button>`;
                 }
 
-                // Формируем попап с кнопками
                 var popupContent = `
                     <div class="popup-content">
                         <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b><br><br>${loc.description || ''}${imgHtml}
@@ -320,7 +306,12 @@
                     </div>
                 `;
 
-                var marker = L.marker([loc.lat, loc.lng], { icon: loc.is_premium ? premiumIcon : customIcon }).bindPopup(popupContent);
+                // ВАЖНО: Добавляем popupAnchor и autoPan, чтобы на телефоне попап не перекрывал точку
+                var marker = L.marker([loc.lat, loc.lng], { 
+                    icon: loc.is_premium ? premiumIcon : customIcon,
+                    riseOnHover: true
+                }).bindPopup(popupContent, { autoPan: true, autoPanPadding: [20, 20] });
+                
                 markerStore[loc.id] = marker;
 
                 if (loc.is_premium) {
@@ -413,11 +404,7 @@
         // --- КЛУБ ---
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
-        
-        document.getElementById('btn-pay').onclick = () => {
-            alert('💳 Оплата по номеру: +7 999 123-45-67 (СБП)\n\nПосле перевода напишите нам, и мы вышлем пароль для входа в клуб.');
-        };
-
+        document.getElementById('btn-pay').onclick = () => alert('💳 Оплата по номеру: +7 999 123-45-67 (СБП)\n\nПосле перевода напишите нам, и мы вышлем пароль для входа в клуб.');
         document.getElementById('club-activate-btn').onclick = () => {
             if (document.getElementById('club-password-input').value === CLUB_PASSWORD) {
                 isPremiumUser = true;
@@ -484,7 +471,6 @@
         document.getElementById('form-cancel').onclick = () => { document.getElementById('add-form').classList.remove('open'); newLat = 0; newLng = 0; };
         document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
 
-        // Фильтры в списке
         document.querySelectorAll('.list-filter-btn').forEach(btn => {
             btn.addEventListener('click', function() {
                 document.querySelectorAll('.list-filter-btn').forEach(b => b.classList.remove('active'));
