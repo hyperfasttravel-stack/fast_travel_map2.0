@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v4)</title>
+    <title>Fast Travel | Карта маршрутов (v5)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -24,7 +24,6 @@
             color: #00d4ff !important;
             font-weight: bold;
         }
-        /* Фиолетовый кластер для премиума */
         .premium-cluster {
             background-color: rgba(180, 0, 255, 0.6) !important;
             border: 2px solid #fff !important;
@@ -46,9 +45,7 @@
         .popup-gallery a { display: block; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 6px; cursor: pointer; }
         .popup-gallery img { width: 100%; height: 100%; object-fit: cover; }
 
-        .delete-btn, .premium-btn { 
-            color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 5px; width: 100%; font-size: 13px; 
-        }
+        .delete-btn, .premium-btn { color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 5px; width: 100%; font-size: 13px; }
         .delete-btn { background-color: #ff4d4d; }
         .premium-btn { background-color: #b400ff; }
 
@@ -64,20 +61,26 @@
 
         /* Кнопки */
         #menu-btn { position: fixed; top: 15px; left: 15px; z-index: 3000; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 8px; padding: 8px 12px; font-size: 20px; cursor: pointer; }
-        #club-btn { position: fixed; bottom: 100px; left: 20px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
         
+        #club-btn { position: fixed; bottom: 100px; right: 90px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        #add-point-btn { position: fixed; bottom: 30px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        #locate-btn { position: fixed; bottom: 100px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
         #sidebar { position: fixed; top: 0; left: -320px; width: 300px; height: 100%; background-color: #2a2a2a; color: white; overflow-y: auto; z-index: 2000; padding: 60px 20px 20px 20px; box-sizing: border-box; transition: left 0.3s; }
         #sidebar.open { left: 0; }
         #sidebar h2 { font-size: 18px; margin-top: 0; margin-bottom: 5px; color: #00d4ff; }
         #location-count { font-size: 13px; color: #a0a0a0; margin-bottom: 10px; }
-        #search-input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; margin-bottom: 15px; }
+        #search-input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; margin-bottom: 10px; }
+        
+        /* Фильтры в списке */
+        .list-filters { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+        .list-filter-btn { background: #333; border: 1px solid #555; color: #ccc; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .list-filter-btn.active { background: #00d4ff; color: #1a1a1a; border-color: #00d4ff; }
+
         .location-item { padding: 10px; border-bottom: 1px solid #444; cursor: pointer; }
         .location-item strong { display: block; font-size: 14px; color: #e0e0e0; }
 
-        #add-point-btn { position: fixed; bottom: 30px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        #locate-btn { position: fixed; bottom: 100px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-
-        /* Форма добавления */
+        /* Форма */
         #add-form { position: fixed; bottom: 100px; right: 20px; z-index: 2002; background-color: #2a2a2a; padding: 15px; border-radius: 12px; border: 1px solid #00d4ff; display: none; flex-direction: column; width: 260px; }
         #add-form.open { display: flex; }
         #add-form input, #add-form select, #add-form textarea { margin-bottom: 10px; padding: 8px; border-radius: 6px; border: 1px solid #444; background-color: #1a1a1a; color: white; }
@@ -100,11 +103,18 @@
 </head>
 <body>
     <button id="menu-btn">☰</button>
-    <button id="club-btn">⭐ Войти в клуб</button>
+    <button id="club-btn">⭐ Клуб</button>
 
     <div id="sidebar">
         <h2>Маршруты и точки</h2>
         <input type="text" id="search-input" placeholder="Поиск...">
+        <div class="list-filters">
+            <button class="list-filter-btn active" data-filter="all">Все</button>
+            <button class="list-filter-btn" data-filter="Самара">Самара</button>
+            <button class="list-filter-btn" data-filter="Питер">Питер</button>
+            <button class="list-filter-btn" data-filter="Другое">Другое</button>
+            <button class="list-filter-btn" data-filter="premium">⭐ Премиум</button>
+        </div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
     </div>
@@ -193,9 +203,12 @@
             "Самара": L.markerClusterGroup({ maxClusterRadius: 50 }).addTo(map),
             "Питер": L.markerClusterGroup({ maxClusterRadius: 50 }),
             "Другое": L.markerClusterGroup({ maxClusterRadius: 50 }),
-            "Премиум": L.markerClusterGroup({ maxClusterRadius: 50, iconCreateFunction: function(cluster) {
-                return L.divIcon({ html: '<div>' + cluster.getChildCount() + '</div>', className: 'premium-cluster', iconSize: [40, 40] });
-            }})
+            "Премиум": L.markerClusterGroup({ 
+                maxClusterRadius: 50, 
+                iconCreateFunction: function(cluster) {
+                    return L.divIcon({ html: '<div>' + cluster.getChildCount() + '</div>', className: 'premium-cluster', iconSize: [40, 40] });
+                }
+            }).addTo(map)
         };
 
         var lineLayer = L.layerGroup().addTo(map);
@@ -204,10 +217,11 @@
             "Самара": clusters["Самара"], 
             "Питер": clusters["Питер"], 
             "Другое": clusters["Другое"],
-            "Маршруты (Линии)": lineLayer 
+            "Маршруты (Линии)": lineLayer
         };
 
         var markerStore = {}; 
+        var allLocations = []; // Храним все данные для фильтрации
 
         function showToast(msg, isError = false) {
             var t = document.getElementById('toast');
@@ -226,6 +240,7 @@
             lineLayer.clearLayers();
             document.getElementById('location-list').innerHTML = '';
             markerStore = {};
+            allLocations = data;
             var count = 0;
 
             data.forEach(loc => {
@@ -238,8 +253,8 @@
                     return;
                 }
 
-                // ПРОВЕРКА ПРЕМИУМА
-                if (loc.is_premium && !isPremiumUser && !isAdmin) return; // Если премиум и нет доступа — не показываем
+                // Если премиум и нет доступа — не показываем на карте
+                if (loc.is_premium && !isPremiumUser && !isAdmin) return;
 
                 var imgHtml = '';
                 if (loc.image_url && loc.image_url.trim() !== '') {
@@ -267,10 +282,7 @@
                 markerStore[loc.id] = marker;
 
                 if (loc.is_premium) {
-                    // Если премиум и есть доступ — добавляем в слой "Премиум" (он не в списке слоев)
                     clusters["Премиум"].addLayer(marker);
-                    if (map.hasLayer(clusters["Премиум"])) map.removeLayer(clusters["Премиум"]);
-                    map.addLayer(clusters["Премиум"]);
                 } else {
                     var lName = loc.layer ? loc.layer.trim().toLowerCase() : '';
                     if (lName.includes('питер') || lName.includes('piter')) clusters["Питер"].addLayer(marker);
@@ -281,13 +293,28 @@
             });
 
             document.getElementById('location-count').innerText = `Точек: ${count}`;
-            renderList(data.filter(l => !l.is_premium || isPremiumUser || isAdmin));
+            renderList();
         }
 
-        function renderList(data) {
+        function renderList(filter = 'all', searchText = '') {
             var container = document.getElementById('location-list');
             container.innerHTML = '';
-            data.filter(l => l.geometry_type !== 'LineString').sort((a,b) => a.name.localeCompare(b.name)).forEach(loc => {
+            
+            var filtered = allLocations.filter(l => l.geometry_type !== 'LineString');
+            filtered = filtered.filter(l => !l.is_premium || isPremiumUser || isAdmin);
+
+            if (filter !== 'all') {
+                if (filter === 'premium') filtered = filtered.filter(l => l.is_premium);
+                else {
+                    filtered = filtered.filter(l => !l.is_premium && l.layer && l.layer.trim().toLowerCase().includes(filter.toLowerCase()));
+                }
+            }
+
+            if (searchText) {
+                filtered = filtered.filter(l => l.name.toLowerCase().includes(searchText.toLowerCase()));
+            }
+
+            filtered.sort((a,b) => a.name.localeCompare(b.name)).forEach(loc => {
                 var div = document.createElement('div');
                 div.className = 'location-item';
                 div.innerHTML = `<strong>${loc.name} ${loc.is_premium ? '⭐' : ''}</strong>`;
@@ -300,7 +327,22 @@
             });
         }
 
-        // Вход в клуб
+        // Фильтры в списке
+        document.querySelectorAll('.list-filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.list-filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                renderList(this.dataset.filter, document.getElementById('search-input').value);
+            });
+        });
+
+        // Поиск
+        document.getElementById('search-input').addEventListener('input', function(e) {
+            var activeFilter = document.querySelector('.list-filter-btn.active').dataset.filter;
+            renderList(activeFilter, e.target.value);
+        });
+
+        // Клуб
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
         document.getElementById('club-activate-btn').onclick = () => {
@@ -350,7 +392,7 @@
             var isPrem = document.getElementById('form-type').value === 'true';
             var pass = document.getElementById('form-password').value;
 
-            if (!name || newLat === 0) { showToast('Заполни поля', true); return; }
+            if (!name || newLat === 0) { showToast('Заполни поля и кликни по карте', true); return; }
             if (pass !== TEAM_PASSWORD) { showToast('Неверный пароль', true); return; }
 
             const { error } = await db.from('locations').insert([{ name, description: desc, lat: newLat, lng: newLng, layer, is_premium: isPrem, geometry_type: 'Point', coordinates: '[]' }]);
@@ -360,7 +402,6 @@
 
         document.getElementById('form-cancel').onclick = () => document.getElementById('add-form').classList.remove('open');
         document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
-        document.getElementById('search-input').oninput = (e) => { renderList(data.filter(l => !l.is_premium || isPremiumUser || isAdmin).filter(l => l.name.toLowerCase().includes(e.target.value.toLowerCase()))); }
 
         L.control.layers(null, layers, { collapsed: false, position: 'topright' }).addTo(map);
         loadData();
