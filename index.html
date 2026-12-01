@@ -259,7 +259,6 @@
             allLocations = data;
             var count = 0;
 
-            // Добавляем премиум-кластер на карту
             if (!map.hasLayer(clusters["Премиум"])) {
                 map.addLayer(clusters["Премиум"]);
             }
@@ -268,7 +267,6 @@
                 if (loc.geometry_type === 'LineString') {
                     try {
                         if (Array.isArray(loc.coordinates) && loc.coordinates.length > 0) {
-                            // ДОБАВЛЯЕМ ОПИСАНИЕ ДЛЯ ЛИНИЙ
                             var linePopup = `<b>${loc.name}</b><br><br>${loc.description || 'Маршрут без описания'}`;
                             L.polyline(loc.coordinates, { color: '#ffffff', weight: 4, opacity: 0.85 }).bindPopup(linePopup).addTo(lineLayer);
                         }
@@ -276,7 +274,6 @@
                     return;
                 }
 
-                // Если премиум и нет доступа — не показываем на карте
                 if (loc.is_premium && !isPremiumUser && !isAdmin) return;
 
                 var imgHtml = '';
@@ -479,4 +476,7 @@
         });
 
         document.getElementById('locate-btn').onclick = () => { map.locate({setView: true, maxZoom: 14}); };
-        map.on('locationfound', function
+        map.on('locationfound', function(e) { L.marker(e.latlng, { icon: customIcon }).addTo(map).bindPopup('Вы здесь!').openPopup(); });
+    </script>
+</body>
+</html>
