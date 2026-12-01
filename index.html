@@ -3,12 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v15)</title>
+    <title>Fast Travel | Карта маршрутов (v16)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <link rel="stylesheet" href="https://unpkg.com/photoswipe@5.4.3/dist/photoswipe.css">
+    <!-- Подключаем Leaflet Routing Machine -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
 
     <style>
         body, html { margin: 0; padding: 0; height: 100%; background-color: #1a1a1a; font-family: Arial, sans-serif; overflow: hidden; }
@@ -31,7 +33,7 @@
         .premium-cluster { background-color: rgba(180, 0, 255, 0.6) !important; border: 2px solid #fff !important; }
         .premium-cluster div { background-color: #1a1a1a !important; color: #b400ff !important; font-weight: bold; }
 
-        /* Попапы (стандартные, но с ограничением высоты) */
+        /* Попапы */
         .leaflet-popup-content-wrapper { background-color: #2a2a2a; color: #e0e0e0; border-radius: 12px; border: 1px solid #444; padding: 0; }
         .leaflet-popup-tip { background-color: #2a2a2a; }
         .leaflet-popup-content { max-width: 320px; margin: 0; padding: 0; }
@@ -48,16 +50,16 @@
         .delete-btn { background-color: #ff4d4d; color: white; }
         .premium-btn { background-color: #b400ff; color: white; }
 
-        /* Мобильная адаптация (высота попапа) */
+        /* Мобильная адаптация */
         @media (max-width: 768px) {
             .leaflet-popup-content-wrapper { max-height: 50vh; overflow-y: auto; }
             .popup-content { padding: 15px; padding-bottom: 30px; }
         }
 
-        /* Кнопки на карте (в правом нижнем углу) */
+        /* Кнопки на карте (ЖЁСТКО В УГЛУ) */
         #menu-btn { position: fixed; top: 15px; left: 15px; z-index: 3000; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 8px; padding: 8px 12px; font-size: 20px; cursor: pointer; display: none; }
         
-        /* Клуб, Локация, Добавить — в столбик справа */
+        /* Все кнопки прижаты к правому нижнему углу */
         #club-btn { position: fixed; bottom: 180px; right: 20px; z-index: 2001; background-color: #b400ff; color: white; border: none; border-radius: 8px; padding: 10px 15px; font-size: 14px; font-weight: bold; cursor: pointer; display: none; }
         #locate-btn { position: fixed; bottom: 110px; right: 20px; z-index: 2001; background-color: #2a2a2a; color: #00d4ff; border: 2px solid #00d4ff; border-radius: 50%; width: 56px; height: 56px; font-size: 24px; cursor: pointer; display: none; align-items: center; justify-content: center; }
         #add-point-btn { position: fixed; bottom: 40px; right: 20px; z-index: 2001; background-color: #00d4ff; color: #1a1a1a; border: none; border-radius: 50%; width: 56px; height: 56px; font-size: 28px; cursor: pointer; display: none; align-items: center; justify-content: center; }
@@ -92,6 +94,9 @@
         #club-modal .btn-pay { background: #ffaa00; color: #1a1a1a; margin-top: 10px; }
         
         .leaflet-control-layers { background-color: #2a2a2a !important; color: white !important; border: 1px solid #444 !important; }
+        
+        /* Стили для Routing Machine */
+        .leaflet-routing-container { display: none !important; } /* Скрываем стандартную панель, чтобы не перекрывать карту */
     </style>
 </head>
 <body>
@@ -174,6 +179,7 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <script type="module">
@@ -200,12 +206,16 @@
 
         var isPremiumUser = false;
         var isAdmin = false;
+        var routingControl = null;
 
-        // ИКОНКА: сначала пробуем logo.png, если нет — рисуем голубую точку
+        // ИКОНКА: чистый белый человечек (без голубого фона)
         var customIcon = L.divIcon({
             className: 'custom-marker',
-            html: `<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px rgba(0,212,255,0.9));">
-                    <img src="logo.png" style="width:36px;height:36px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\\'width:20px;height:20px;background:#00d4ff;border-radius:50%;border:2px solid #fff;\\'></div>';" />
+            html: `<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px rgba(255,255,255,0.9));">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
+                        <path d="M13.5 5.5C14.3284 5.5 15 4.82843 15 4C15 3.17157 14.3284 2.5 13.5 2.5C12.6716 2.5 12 3.17157 12 4C12 4.82843 12.6716 5.5 13.5 5.5Z" fill="#ffffff"/>
+                        <path d="M9 22L11 15L14 17V22H16V15.5L13 13.5L14 9L16.5 12C16.5 12 18.5 12 19 11C19 10 16.5 8.5 15 8C13.5 7.5 11 8 11 8L8 11H5V13H9L9.5 9.5L11 10.5L9 22H9Z" fill="#ffffff"/>
+                    </svg>
                    </div>`,
             iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20]
         });
@@ -213,7 +223,10 @@
         var premiumIcon = L.divIcon({
             className: 'custom-marker',
             html: `<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 8px rgba(180,0,255,1));">
-                    <img src="logo.png" style="width:36px;height:36px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\\'width:20px;height:20px;background:#b400ff;border-radius:50%;border:2px solid #fff;\\'></div>';" />
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
+                        <path d="M13.5 5.5C14.3284 5.5 15 4.82843 15 4C15 3.17157 14.3284 2.5 13.5 2.5C12.6716 2.5 12 3.17157 12 4C12 4.82843 12.6716 5.5 13.5 5.5Z" fill="#b400ff"/>
+                        <path d="M9 22L11 15L14 17V22H16V15.5L13 13.5L14 9L16.5 12C16.5 12 18.5 12 19 11C19 10 16.5 8.5 15 8C13.5 7.5 11 8 11 8L8 11H5V13H9L9.5 9.5L11 10.5L9 22H9Z" fill="#b400ff"/>
+                    </svg>
                    </div>`,
             iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20]
         });
@@ -260,8 +273,38 @@
             }
         }
 
+        // ФУНКЦИЯ ПОСТРОЕНИЯ МАРШРУТА НА КАРТЕ (Routing Machine)
         function buildRoute(lat, lng) {
-            window.open(`https://yandex.ru/maps/?rtext=~${lat},${lng}&rtt=auto`, '_blank');
+            if (routingControl) {
+                map.removeControl(routingControl);
+            }
+            
+            // Запрашиваем геолокацию пользователя
+            navigator.geolocation.getCurrentPosition(function(position) {
+                var startLat = position.coords.latitude;
+                var startLng = position.coords.longitude;
+                
+                routingControl = L.Routing.control({
+                    waypoints: [
+                        L.latLng(startLat, startLng),
+                        L.latLng(lat, lng)
+                    ],
+                    router: L.Routing.osrmv1({
+                        serviceUrl: 'https://router.project-osrm.org/route/v1'
+                    }),
+                    lineOptions: {
+                        styles: [{color: '#00d4ff', weight: 5, opacity: 0.8}]
+                    },
+                    show: false, // Скрываем стандартные инструкции
+                    addWaypoints: false,
+                    routeWhileDragging: false,
+                    fitSelectedRoutes: true
+                }).addTo(map);
+                
+                showToast('Маршрут построен!');
+            }, function(error) {
+                showToast('Не удалось получить ваше местоположение', true);
+            });
         }
 
         async function loadData() {
