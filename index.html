@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v7)</title>
+    <title>Fast Travel | Карта маршрутов (v8)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -103,6 +103,7 @@
         #club-modal p { font-size: 14px; color: #ccc; }
         #club-modal input { width: 90%; padding: 10px; margin-top: 10px; border-radius: 6px; border: 1px solid #444; background: #1a1a1a; color: white; }
         #club-modal button { margin-top: 10px; width: 100%; padding: 10px; background: #b400ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        #club-modal .btn-pay { background: #ffaa00; color: #1a1a1a; margin-top: 10px; }
         
         .leaflet-control-layers { background-color: #2a2a2a !important; color: white !important; border: 1px solid #444 !important; }
     </style>
@@ -172,6 +173,7 @@
             <input type="password" id="club-password-input" placeholder="Введи пароль">
             <button id="club-activate-btn">Активировать</button>
             <button id="club-close-btn" style="background:#444; margin-top:5px;">Закрыть</button>
+            <button class="btn-pay" id="btn-pay">Я оплатил</button>
         </div>
     </div>
 
@@ -263,7 +265,7 @@
             allLocations = data;
             var count = 0;
 
-            // Добавляем премиум-кластер на карту (чтобы он был активен)
+            // Добавляем премиум-кластер на карту
             if (!map.hasLayer(clusters["Премиум"])) {
                 map.addLayer(clusters["Премиум"]);
             }
@@ -336,6 +338,17 @@
                 filtered = filtered.filter(l => l.name.toLowerCase().includes(searchText.toLowerCase()));
             }
 
+            if (filtered.length === 0) {
+                var p = document.createElement('p');
+                p.style.color = '#aaa';
+                p.style.fontSize = '14px';
+                p.style.textAlign = 'center';
+                p.style.marginTop = '20px';
+                p.innerText = 'Список локаций пуст. Возможно, вы не вошли в клуб.';
+                container.appendChild(p);
+                return;
+            }
+
             filtered.sort((a,b) => a.name.localeCompare(b.name)).forEach(loc => {
                 var div = document.createElement('div');
                 div.className = 'location-item';
@@ -357,7 +370,6 @@
             document.getElementById('locate-btn').style.display = 'flex';
             document.getElementById('club-btn').style.display = 'block';
             loadData();
-            // Показываем слои
             L.control.layers(null, layers, { collapsed: false, position: 'topright' }).addTo(map);
         };
 
@@ -382,9 +394,14 @@
             }
         };
 
-        // --- ОСТАЛЬНОЕ ---
+        // --- КЛУБ ---
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
+        
+        document.getElementById('btn-pay').onclick = () => {
+            alert('💳 Оплата по номеру: +7 999 123-45-67 (СБП)\n\nПосле перевода напишите нам, и мы вышлем пароль для входа в клуб.');
+        };
+
         document.getElementById('club-activate-btn').onclick = () => {
             if (document.getElementById('club-password-input').value === CLUB_PASSWORD) {
                 isPremiumUser = true;
@@ -396,6 +413,7 @@
             }
         };
 
+        // --- АДМИН-ФУНКЦИИ ---
         window.deletePoint = async (id) => {
             if (!isAdmin) return;
             if (confirm('Удалить?')) {
@@ -413,6 +431,7 @@
             else { showToast('Статус изменён'); map.closePopup(); loadData(); }
         };
 
+        // --- ДОБАВЛЕНИЕ ---
         document.getElementById('add-point-btn').onclick = () => {
             document.getElementById('add-form').classList.toggle('open');
         };
@@ -441,7 +460,7 @@
                 showToast('Добавлено'); 
                 document.getElementById('add-form').classList.remove('open'); 
                 document.getElementById('form-name').value = '';
-                newLat = 0; newLng = 0; // Сброс координат
+                newLat = 0; newLng = 0;
                 loadData(); 
             }
         };
