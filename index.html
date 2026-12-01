@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v9)</title>
+    <title>Fast Travel | Карта маршрутов (v10)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -34,7 +34,7 @@
         /* Попапы */
         .leaflet-popup-content-wrapper { background-color: #2a2a2a; color: #e0e0e0; border-radius: 12px; border: 1px solid #444; padding: 0; }
         .leaflet-popup-tip { background-color: #2a2a2a; }
-        .leaflet-popup-content { max-width: 300px; margin: 0; padding: 0; }
+        .leaflet-popup-content { max-width: 320px; margin: 0; padding: 0; }
         .popup-content { padding: 15px; font-size: 14px; line-height: 1.5; }
         .popup-content b { color: #00d4ff; font-size: 16px; display: block; margin-bottom: 5px; }
         
@@ -42,9 +42,11 @@
         .popup-gallery a { display: block; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 6px; cursor: pointer; }
         .popup-gallery img { width: 100%; height: 100%; object-fit: cover; }
 
-        .delete-btn, .premium-btn { color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 5px; width: 100%; font-size: 13px; }
-        .delete-btn { background-color: #ff4d4d; }
-        .premium-btn { background-color: #b400ff; }
+        .action-btn { display: block; width: 100%; padding: 8px; margin-top: 5px; border-radius: 6px; font-weight: bold; text-align: center; text-decoration: none; border: none; cursor: pointer; font-size: 13px; }
+        .btn-route { background: #00d4ff; color: #1a1a1a; }
+        .btn-share { background: #444; color: white; border: 1px solid #666; }
+        .delete-btn { background-color: #ff4d4d; color: white; }
+        .premium-btn { background-color: #b400ff; color: white; }
 
         /* Мобильная шторка */
         @media (max-width: 768px) {
@@ -227,6 +229,7 @@
             })
         };
 
+        // Линии маршрутов УБРАНЫ. Оставлен только слой для них (пустой)
         var lineLayer = L.layerGroup().addTo(map);
 
         var layers = { 
@@ -248,6 +251,26 @@
             setTimeout(() => t.style.display = 'none', 3000);
         }
 
+        // Функция копирования ссылки
+        function sharePoint(name, lat, lng) {
+            var url = `${window.location.origin}${window.location.pathname}?lat=${lat}&lng=${lng}`;
+            if (navigator.share) {
+                navigator.share({
+                    title: name,
+                    text: `Точка на карте Fast Travel: ${name}`,
+                    url: url
+                }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(url);
+                showToast('Ссылка скопирована!');
+            }
+        }
+
+        // Функция для построения маршрута (открывает Яндекс.Карты в новом окне)
+        function buildRoute(lat, lng) {
+            window.open(`https://yandex.ru/maps/?rtext=~${lat},${lng}&rtt=auto`, '_blank');
+        }
+
         async function loadData() {
             const { data, error } = await db.from('locations').select('*');
             if (error) { showToast('Ошибка БД', true); return; }
@@ -264,13 +287,8 @@
             }
 
             data.forEach(loc => {
+                // Линии больше не отрисовываем (пропускаем)
                 if (loc.geometry_type === 'LineString') {
-                    try {
-                        if (Array.isArray(loc.coordinates) && loc.coordinates.length > 0) {
-                            var linePopup = `<b>${loc.name}</b><br><br>${loc.description || 'Маршрут без описания'}`;
-                            L.polyline(loc.coordinates, { color: '#ffffff', weight: 4, opacity: 0.85 }).bindPopup(linePopup).addTo(lineLayer);
-                        }
-                    } catch(e) {}
                     return;
                 }
 
@@ -286,13 +304,18 @@
 
                 var adminHtml = '';
                 if (isAdmin) {
-                    adminHtml += `<button class="delete-btn" onclick="deletePoint(${loc.id})">Удалить</button>`;
-                    adminHtml += `<button class="premium-btn" onclick="togglePremium(${loc.id}, ${loc.is_premium})">${loc.is_premium ? 'Убрать премиум' : 'Сделать премиум'}</button>`;
+                    adminHtml += `<button class="delete-btn action-btn" onclick="deletePoint(${loc.id})">Удалить</button>`;
+                    adminHtml += `<button class="premium-btn action-btn" onclick="togglePremium(${loc.id}, ${loc.is_premium})">${loc.is_premium ? 'Убрать премиум' : 'Сделать премиум'}</button>`;
                 }
 
+                // Формируем попап с кнопками
                 var popupContent = `
                     <div class="popup-content">
                         <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b><br><br>${loc.description || ''}${imgHtml}
+                        
+                        <button class="action-btn btn-route" onclick="buildRoute(${loc.lat}, ${loc.lng})">🚗 Построить маршрут</button>
+                        <button class="action-btn btn-share" onclick="sharePoint('${loc.name}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
+                        
                         ${adminHtml}
                     </div>
                 `;
