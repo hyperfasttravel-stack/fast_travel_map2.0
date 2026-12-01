@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v8)</title>
+    <title>Fast Travel | Карта маршрутов (v9)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -26,24 +26,10 @@
         .btn-submit { background: #00d4ff; color: #1a1a1a; display: none; }
 
         /* Кластеры */
-        .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
-            background-color: rgba(0, 212, 255, 0.6) !important;
-            border: 2px solid #fff !important;
-        }
-        .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
-            background-color: #1a1a1a !important;
-            color: #00d4ff !important;
-            font-weight: bold;
-        }
-        .premium-cluster {
-            background-color: rgba(180, 0, 255, 0.6) !important;
-            border: 2px solid #fff !important;
-        }
-        .premium-cluster div {
-            background-color: #1a1a1a !important;
-            color: #b400ff !important;
-            font-weight: bold;
-        }
+        .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background-color: rgba(0, 212, 255, 0.6) !important; border: 2px solid #fff !important; }
+        .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background-color: #1a1a1a !important; color: #00d4ff !important; font-weight: bold; }
+        .premium-cluster { background-color: rgba(180, 0, 255, 0.6) !important; border: 2px solid #fff !important; }
+        .premium-cluster div { background-color: #1a1a1a !important; color: #b400ff !important; font-weight: bold; }
 
         /* Попапы */
         .leaflet-popup-content-wrapper { background-color: #2a2a2a; color: #e0e0e0; border-radius: 12px; border: 1px solid #444; padding: 0; }
@@ -98,9 +84,9 @@
         #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #2a2a2a; color: #00d4ff; padding: 12px 24px; border-radius: 8px; border: 1px solid #00d4ff; z-index: 4000; display: none; font-weight: bold; }
 
         #club-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 5000; justify-content: center; align-items: center; }
-        #club-modal .modal-content { background: #2a2a2a; padding: 20px; border-radius: 12px; width: 300px; border: 1px solid #b400ff; text-align: center; }
+        #club-modal .modal-content { background: #2a2a2a; padding: 20px; border-radius: 12px; width: 320px; border: 1px solid #b400ff; text-align: center; }
         #club-modal h3 { margin-top: 0; color: #b400ff; }
-        #club-modal p { font-size: 14px; color: #ccc; }
+        #club-modal p { font-size: 14px; color: #ccc; line-height: 1.5; }
         #club-modal input { width: 90%; padding: 10px; margin-top: 10px; border-radius: 6px; border: 1px solid #444; background: #1a1a1a; color: white; }
         #club-modal button { margin-top: 10px; width: 100%; padding: 10px; background: #b400ff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
         #club-modal .btn-pay { background: #ffaa00; color: #1a1a1a; margin-top: 10px; }
@@ -168,7 +154,15 @@
     <div id="club-modal">
         <div class="modal-content">
             <h3>Клуб Fast Travel</h3>
-            <p>Базовые точки бесплатны.<br>Секретные локации — для участников.</p>
+            <p style="text-align:left; font-size:13px; color:#ccc;">
+                <b>Базовые точки и маршруты — бесплатно навсегда.</b><br><br>
+                <b>Что даёт подписка (500 ₽/мес):</b><br>
+                • Доступ к <b>секретным локациям</b>, которых нет в открытом доступе.<br>
+                • Проверенные маршруты с фото и видео (в Telegram и MAX).<br>
+                • Возможность предлагать свои места (мы проверим и добавим).<br><br>
+                Это не просто карта, это клуб людей, которые ищут новые места.
+            </p>
+            <p style="font-size:13px; color:#ffaa00; font-weight:bold;">Стоимость: 500 ₽/мес</p>
             <p>💳 Реквизиты: <b>+7 999 123-45-67</b> (СБП)</p>
             <input type="password" id="club-password-input" placeholder="Введи пароль">
             <button id="club-activate-btn">Активировать</button>
@@ -274,7 +268,9 @@
                 if (loc.geometry_type === 'LineString') {
                     try {
                         if (Array.isArray(loc.coordinates) && loc.coordinates.length > 0) {
-                            L.polyline(loc.coordinates, { color: '#ffffff', weight: 4, opacity: 0.85 }).addTo(lineLayer);
+                            // ДОБАВЛЯЕМ ОПИСАНИЕ ДЛЯ ЛИНИЙ
+                            var linePopup = `<b>${loc.name}</b><br><br>${loc.description || 'Маршрут без описания'}`;
+                            L.polyline(loc.coordinates, { color: '#ffffff', weight: 4, opacity: 0.85 }).bindPopup(linePopup).addTo(lineLayer);
                         }
                     } catch(e) {}
                     return;
@@ -483,7 +479,4 @@
         });
 
         document.getElementById('locate-btn').onclick = () => { map.locate({setView: true, maxZoom: 14}); };
-        map.on('locationfound', function(e) { L.marker(e.latlng, { icon: customIcon }).addTo(map).bindPopup('Вы здесь!').openPopup(); });
-    </script>
-</body>
-</html>
+        map.on('locationfound', function
