@@ -474,16 +474,38 @@
                         if (!map.hasLayer(clusters["Клуб"])) map.addLayer(clusters["Клуб"]);
                     } else {
                         if (map.hasLayer(clusters["Клуб"])) map.removeLayer(clusters["Клуб"]);
-                    }
-                }
+                  document.getElementById('btn-pay').onclick = () => {
+            window.open('https://max.ru', '_blank');
+        };
+
+        document.getElementById('club-activate-btn').onclick = async () => {
+            const enteredPass = document.getElementById('club-password-input').value.trim();
+            if (!enteredPass) return;
+
+            if (enteredPass === CLUB_PASSWORD) {
+                isPremiumUser = true;
+                showToast('Добро пожаловать в клуб!');
+                document.getElementById('club-modal').style.display = 'none';
+                loadData();
                 return;
             }
 
-            // Если слоев нет, создаем их впервые
-            if (layerControl) {
-                map.removeControl(layerControl);
-                layerControl = null;
+            const { data, error } = await db
+                .from('club_members')
+                .select('id')
+                .eq('password', enteredPass)
+                .maybeSingle();
+
+            if (!error && data) {
+                isPremiumUser = true;
+                showToast('Доступ в Клуб активирован!');
+                document.getElementById('club-modal').style.display = 'none';
+                loadData();
+            } else {
+                showToast('Неверный пароль', true);
             }
+        };
+
 
             var overlayMaps = {};
             categories.forEach(cat => {
