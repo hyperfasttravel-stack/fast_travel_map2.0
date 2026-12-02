@@ -250,14 +250,14 @@
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
-    <script type="module">
+        <script type="module">
         import PhotoSwipeLightbox from 'https://unpkg.com/photoswipe@5.4.3/dist/photoswipe-lightbox.esm.js';
         window.pswpLightbox = new PhotoSwipeLightbox({
             gallery: '.popup-gallery', children: 'a',
             pswpModule: () => import('https://unpkg.com/photoswipe@5.4.3/dist/photoswipe.esm.js'),
             showHideAnimationType: 'fade', 
             closeOnVerticalDrag: true,
-            history: false, // ОТКЛЮЧАЕМ ИСТОРИЮ, ЧТОБЫ НЕ ВЫКИДЫВАЛО НА СТАРТ
+            history: false, // ЗАПРЕТ ИЗМЕНЕНИЯ ИСТОРИИ
             bgOpacity: 0.9
         });
         window.pswpLightbox.init();
