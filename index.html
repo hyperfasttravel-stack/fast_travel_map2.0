@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v26)</title>
+    <title>Fast Travel | Карта маршрутов (v27)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -99,7 +99,8 @@
         #add-cat-btn { background: #1a1a1a; border: 1px dashed #00d4ff; color: #00d4ff; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
         #import-kml-btn { background: #1a1a1a; border: 1px dashed #ffaa00; color: #ffaa00; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; width: 100%; margin-bottom: 10px; display: none; }
 
-        .location-item { padding: 10px; border-bottom: 1px solid #444; cursor: pointer; }
+        .location-item { padding: 10px; border-bottom: 1px solid #444; cursor: pointer; transition: background 0.2s; }
+        .location-item:hover { background: #333; }
         .location-item strong { display: block; font-size: 14px; color: #e0e0e0; }
         .location-item span { font-size: 11px; color: #888; }
 
@@ -154,7 +155,6 @@
 
     <button id="menu-btn">☰</button>
 
-    <!-- Компактная панель в правом нижнем углу -->
     <div id="bottom-right-controls">
         <button id="clear-route-btn">✖ Сбросить маршрут</button>
         <div class="control-row">
@@ -176,13 +176,12 @@
     
     <div id="map"></div>
 
-    <!-- Форма добавления новой точки -->
     <div id="add-form" class="floating-form">
         <b style="color:#00d4ff; margin-bottom:5px;">Добавить точку</b>
         <p style="font-size:12px; color:#aaa; margin:0 0 8px 0;">Кликни по карте, чтобы выбрать место</p>
         <input type="text" id="form-name" placeholder="Название" required>
         <textarea id="form-desc" placeholder="Описание (дорога, ориентиры)" rows="2"></textarea>
-        <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Фотографии (можно выбрать пачкой):</label>
+        <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Фотографии (зажми Ctrl для выбора пачки):</label>
         <input type="file" id="form-photos" accept="image/*" multiple>
         <select id="form-layer"></select>
         <select id="form-type">
@@ -193,7 +192,6 @@
         <button id="form-cancel" style="background:#444; color:white;">Отмена</button>
     </div>
 
-    <!-- Форма редактирования точки и фото для Админа -->
     <div id="edit-form" class="floating-form">
         <b style="color:#ffaa00; margin-bottom:8px;">Редактировать точку</b>
         <input type="hidden" id="edit-id">
@@ -212,7 +210,7 @@
         <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Текущие фото (стрелки меняют порядок, первое — обложка):</label>
         <div id="edit-current-photos" class="edit-photo-grid"></div>
 
-        <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Добавить новые фото (пачкой):</label>
+        <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Добавить новые фото:</label>
         <input type="file" id="edit-new-photos" accept="image/*" multiple>
         
         <label style="font-size:12px; color:#ffaa00; display:flex; align-items:center; gap:6px; margin-bottom:10px; cursor:pointer;">
@@ -264,7 +262,9 @@
         var isAdmin = false;
         var routingControl = null;
         var routePoints = [];
-        var currentFilter = 'all';
+        
+        // МУЛЬТИВЫБОР КАТЕГОРИЙ
+        var selectedCategories = []; 
 
         const DEFAULT_CATEGORIES = ["Самара", "Питер", "Другое"];
         var categories = [...DEFAULT_CATEGORIES];
@@ -287,6 +287,15 @@
             className: 'custom-marker',
             html: `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 14px rgba(180,0,255,1));">
                     <img src="logo.png" style="width:60px;height:60px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:32px;height:32px;background:#b400ff;border-radius:50%;border:3px solid #fff;\'></div>';" />
+                   </div>`,
+            iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
+        });
+
+        // Активная иконка (выделение)
+        var activeIcon = L.divIcon({
+            className: 'custom-marker',
+            html: `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 8px #ffaa00) drop-shadow(0 0 16px rgba(255,170,0,1));">
+                    <img src="logo.png" style="width:60px;height:60px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:32px;height:32px;background:#ffaa00;border-radius:50%;border:3px solid #fff;\'></div>';" />
                    </div>`,
             iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
         });
@@ -322,14 +331,15 @@
             container.innerHTML = '';
 
             var btnAll = document.createElement('button');
-            btnAll.className = 'list-filter-btn' + (currentFilter === 'all' ? ' active' : '');
+            btnAll.className = 'list-filter-btn' + (selectedCategories.length === 0 ? ' active' : '');
             btnAll.innerText = 'Все';
-            btnAll.onclick = () => { currentFilter = 'all'; updateFilterActive(); renderList(); };
+            btnAll.onclick = () => { selectedCategories = []; updateFilterActive(); renderList(); };
             container.appendChild(btnAll);
 
             categories.forEach(cat => {
                 var btn = document.createElement('button');
-                btn.className = 'list-filter-btn' + (currentFilter === cat ? ' active' : '');
+                var isActive = selectedCategories.includes(cat);
+                btn.className = 'list-filter-btn' + (isActive ? ' active' : '');
                 
                 var labelSpan = document.createElement('span');
                 labelSpan.innerText = cat;
@@ -347,14 +357,31 @@
                     btn.appendChild(delX);
                 }
 
-                btn.onclick = () => { currentFilter = cat; updateFilterActive(); renderList(); };
+                btn.onclick = () => {
+                    if (isActive) {
+                        selectedCategories = selectedCategories.filter(c => c !== cat);
+                    } else {
+                        selectedCategories.push(cat);
+                    }
+                    updateFilterActive(); 
+                    renderList();
+                };
                 container.appendChild(btn);
             });
 
             var btnClub = document.createElement('button');
-            btnClub.className = 'list-filter-btn' + (currentFilter === 'premium' ? ' active' : '');
+            var isClubActive = selectedCategories.includes('premium');
+            btnClub.className = 'list-filter-btn' + (isClubActive ? ' active' : '');
             btnClub.innerText = '⭐ Клуб';
-            btnClub.onclick = () => { currentFilter = 'premium'; updateFilterActive(); renderList(); };
+            btnClub.onclick = () => {
+                if (isClubActive) {
+                    selectedCategories = selectedCategories.filter(c => c !== 'premium');
+                } else {
+                    selectedCategories.push('premium');
+                }
+                updateFilterActive(); 
+                renderList();
+            };
             container.appendChild(btnClub);
 
             if (isAdmin) {
@@ -412,7 +439,7 @@
                 return;
             }
             categories = categories.filter(c => c !== catName);
-            if (currentFilter === catName) currentFilter = 'all';
+            selectedCategories = selectedCategories.filter(c => c !== catName);
             buildCategoryUI();
             loadData();
             showToast(`Раздел «${catName}» удалён`);
@@ -471,7 +498,7 @@
             const lat = parseFloat(params.get('lat'));
             const lng = parseFloat(params.get('lng'));
             if (!isNaN(lat) && !isNaN(lng)) {
-                map.setView([lat, lng], 15);
+                map.setView([lat, lng], 16);
                 Object.values(markerStore).forEach(marker => {
                     var pos = marker.getLatLng();
                     if (Math.abs(pos.lat - lat) < 0.0005 && Math.abs(pos.lng - lng) < 0.0005) {
@@ -622,26 +649,15 @@
             var container = document.getElementById('location-list');
             container.innerHTML = '';
             
-            if (currentFilter === 'premium' && !isPremiumUser && !isAdmin) {
-                container.innerHTML = `
-                    <div class="club-promo-box">
-                        <h4>⭐ Закрытый раздел Клуба</h4>
-                        <p>Секретные локации без толп людей, авторские маршруты с фото и видео станут доступны сразу после вступления в Клуб Fast Travel.</p>
-                        <button onclick="document.getElementById('club-modal').style.display='flex'">Узнать подробнее и вступить</button>
-                    </div>
-                `;
-                return;
-            }
-
             var filtered = allLocations.filter(l => l.geometry_type !== 'LineString');
             filtered = filtered.filter(l => !l.is_premium || isPremiumUser || isAdmin);
 
-            if (currentFilter !== 'all') {
-                if (currentFilter === 'premium') {
-                    filtered = filtered.filter(l => l.is_premium);
-                } else {
-                    filtered = filtered.filter(l => !l.is_premium && l.layer && l.layer.trim().toLowerCase() === currentFilter.toLowerCase());
-                }
+            if (selectedCategories.length > 0) {
+                filtered = filtered.filter(l => {
+                    if (l.is_premium && selectedCategories.includes('premium')) return true;
+                    if (!l.is_premium && l.layer && selectedCategories.some(cat => cat.toLowerCase() === l.layer.trim().toLowerCase())) return true;
+                    return false;
+                });
             }
 
             if (searchText) {
@@ -658,8 +674,22 @@
                 div.className = 'location-item';
                 div.innerHTML = `<strong>${loc.name} ${loc.is_premium ? '⭐' : ''}</strong><span>${loc.layer || ''}</span>`;
                 div.onclick = () => {
-                    map.flyTo([loc.lat, loc.lng], 14, { duration: 1.5 });
-                    if (markerStore[loc.id]) markerStore[loc.id].openPopup();
+                    // 1. Приближаемся
+                    map.setView([loc.lat, loc.lng], 16, { animate: true });
+                    
+                    // 2. Меняем иконку на активную (выделение)
+                    var marker = markerStore[loc.id];
+                    if (marker) {
+                        var oldIcon = marker.options.icon;
+                        marker.setIcon(activeIcon);
+                        marker.openPopup();
+                        
+                        // Возвращаем старую иконку при закрытии попапа
+                        marker.once('popupclose', () => {
+                            marker.setIcon(oldIcon);
+                        });
+                    }
+
                     if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
                 };
                 container.appendChild(div);
@@ -1003,7 +1033,7 @@
         document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
         document.getElementById('search-input').addEventListener('input', () => renderList());
 
-        document.getElementById('locate-btn').onclick = () => { map.locate({setView: true, maxZoom: 14}); };
+        document.getElementById('locate-btn').onclick = () => { map.locate({setView: true, maxZoom: 16}); };
         map.on('locationfound', function(e) { L.marker(e.latlng, { icon: customIcon }).addTo(map).bindPopup('Вы здесь!').openPopup(); });
     </script>
 </body>
