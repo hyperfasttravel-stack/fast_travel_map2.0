@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v27)</title>
+    <title>Fast Travel | Карта маршрутов (v28)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -263,8 +263,8 @@
         var routingControl = null;
         var routePoints = [];
         
-        // МУЛЬТИВЫБОР КАТЕГОРИЙ
         var selectedCategories = []; 
+        var activeMarker = null; // Для подсветки
 
         const DEFAULT_CATEGORIES = ["Самара", "Питер", "Другое"];
         var categories = [...DEFAULT_CATEGORIES];
@@ -291,11 +291,10 @@
             iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
         });
 
-        // Активная иконка (выделение)
         var activeIcon = L.divIcon({
             className: 'custom-marker',
-            html: `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 8px #ffaa00) drop-shadow(0 0 16px rgba(255,170,0,1));">
-                    <img src="logo.png" style="width:60px;height:60px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:32px;height:32px;background:#ffaa00;border-radius:50%;border:3px solid #fff;\'></div>';" />
+            html: `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 8px #00d4ff) drop-shadow(0 0 16px rgba(0,212,255,1));">
+                    <img src="logo.png" style="width:60px;height:60px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:32px;height:32px;background:#00d4ff;border-radius:50%;border:3px solid #fff;\'></div>';" />
                    </div>`,
             iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
         });
@@ -459,17 +458,34 @@
         }
 
         function rebuildMapLayers() {
+            // Если слои уже созданы, просто обновляем их видимость
+            if (Object.keys(clusters).length > 0) {
+                categories.forEach(cat => {
+                    if (clusters[cat]) {
+                        if (selectedCategories.length === 0 || selectedCategories.includes(cat)) {
+                            if (!map.hasLayer(clusters[cat])) map.addLayer(clusters[cat]);
+                        } else {
+                            if (map.hasLayer(clusters[cat])) map.removeLayer(clusters[cat]);
+                        }
+                    }
+                });
+                if (clusters["Клуб"]) {
+                    if (selectedCategories.length === 0 || selectedCategories.includes('premium')) {
+                        if (!map.hasLayer(clusters["Клуб"])) map.addLayer(clusters["Клуб"]);
+                    } else {
+                        if (map.hasLayer(clusters["Клуб"])) map.removeLayer(clusters["Клуб"]);
+                    }
+                }
+                return;
+            }
+
+            // Если слоев нет, создаем их впервые
             if (layerControl) {
                 map.removeControl(layerControl);
                 layerControl = null;
             }
-            Object.values(clusters).forEach(c => {
-                if (map.hasLayer(c)) map.removeLayer(c);
-            });
 
-            clusters = {};
             var overlayMaps = {};
-
             categories.forEach(cat => {
                 clusters[cat] = createClusterGroup(false);
                 clusters[cat].addTo(map);
@@ -598,6 +614,20 @@
                     icon: loc.is_premium ? premiumIcon : customIcon,
                     riseOnHover: true
                 }).bindPopup(popupContent, { autoPanPadding: [20, 20] });
+
+                // Сброс активного маркера при клике на карту или другой маркер
+                marker.on('click', () => {
+                    if (activeMarker && activeMarker !== marker) {
+                        var prevId = activeMarker.locId;
+                        if (prevId && markerStore[prevId]) {
+                            markerStore[prevId].setIcon(markerStore[prevId].originalIcon);
+                        }
+                    }
+                    activeMarker = marker;
+                    marker.locId = loc.id;
+                    marker.originalIcon = loc.is_premium ? premiumIcon : customIcon;
+                    marker.setIcon(activeIcon);
+                });
                 
                 markerStore[loc.id] = marker;
 
@@ -616,6 +646,17 @@
                     }
                 }
                 count++;
+            });
+
+            // Сброс активного маркера при клике по карте
+            map.on('click', () => {
+                if (activeMarker) {
+                    var prevId = activeMarker.locId;
+                    if (prevId && markerStore[prevId]) {
+                        markerStore[prevId].setIcon(markerStore[prevId].originalIcon);
+                    }
+                    activeMarker = null;
+                }
             });
 
             document.getElementById('location-count').innerText = `Доступно точек: ${count}`;
@@ -674,20 +715,21 @@
                 div.className = 'location-item';
                 div.innerHTML = `<strong>${loc.name} ${loc.is_premium ? '⭐' : ''}</strong><span>${loc.layer || ''}</span>`;
                 div.onclick = () => {
-                    // 1. Приближаемся
                     map.setView([loc.lat, loc.lng], 16, { animate: true });
                     
-                    // 2. Меняем иконку на активную (выделение)
                     var marker = markerStore[loc.id];
                     if (marker) {
-                        var oldIcon = marker.options.icon;
+                        if (activeMarker && activeMarker !== marker) {
+                            var prevId = activeMarker.locId;
+                            if (prevId && markerStore[prevId]) {
+                                markerStore[prevId].setIcon(markerStore[prevId].originalIcon);
+                            }
+                        }
+                        activeMarker = marker;
+                        marker.locId = loc.id;
+                        marker.originalIcon = loc.is_premium ? premiumIcon : customIcon;
                         marker.setIcon(activeIcon);
                         marker.openPopup();
-                        
-                        // Возвращаем старую иконку при закрытии попапа
-                        marker.once('popupclose', () => {
-                            marker.setIcon(oldIcon);
-                        });
                     }
 
                     if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
