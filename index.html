@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fast Travel | Карта маршрутов (v24)</title>
+    <title>Fast Travel | Карта маршрутов (v25)</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -255,7 +255,10 @@
         window.pswpLightbox = new PhotoSwipeLightbox({
             gallery: '.popup-gallery', children: 'a',
             pswpModule: () => import('https://unpkg.com/photoswipe@5.4.3/dist/photoswipe.esm.js'),
-            showHideAnimationType: 'fade', closeOnVerticalDrag: true
+            showHideAnimationType: 'fade', 
+            closeOnVerticalDrag: true,
+            history: false, // ОТКЛЮЧАЕМ ИСТОРИЮ, ЧТОБЫ НЕ ВЫКИДЫВАЛО НА СТАРТ
+            bgOpacity: 0.9
         });
         window.pswpLightbox.init();
     </script>
@@ -287,7 +290,6 @@
         var allLocations = [];
         var editPhotoList = [];
 
-        // Увеличенные иконки точек (68x68 px)
         var customIcon = L.divIcon({
             className: 'custom-marker',
             html: `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px rgba(255,255,255,0.95));">
@@ -313,7 +315,6 @@
             setTimeout(() => t.style.display = 'none', 3000);
         }
 
-        // --- СИНХРОНИЗАЦИЯ КАТЕГОРИЙ С SUPABASE ---
         async function syncCategoriesFromDB() {
             try {
                 const { data, error } = await db.from('categories').select('*').order('id', { ascending: true });
@@ -470,7 +471,6 @@
             layerControl = L.control.layers(null, overlayMaps, { collapsed: false, position: 'topright' }).addTo(map);
         }
 
-        // --- ПОДЕЛИТЬСЯ И ПЕРЕХОД ПО ССЫЛКЕ ---
         function sharePoint(name, lat, lng) {
             var url = `${window.location.origin}${window.location.pathname}?lat=${lat}&lng=${lng}`;
             if (navigator.share) {
@@ -500,7 +500,6 @@
             }
         }
 
-        // --- ПОСТРОЕНИЕ МАРШРУТА ---
         function addToRoute(lat, lng) {
             routePoints.push(L.latLng(lat, lng));
             if (routingControl) map.removeControl(routingControl);
@@ -534,7 +533,6 @@
             showToast('Маршрут очищен');
         };
 
-        // --- ЗАГРУЗКА ТОЧЕК ---
         async function loadData() {
             const { data, error } = await db.from('locations').select('*');
             if (error) { showToast('Ошибка БД', true); return; }
@@ -611,7 +609,6 @@
             checkUrlCoords();
         }
 
-        // --- ПЕРЕНОС ТОЧКИ В ДРУГОЙ РАЗДЕЛ ---
         window.toggleMoveBox = (id) => {
             var box = document.getElementById(`move-box-${id}`);
             if (box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
@@ -682,7 +679,6 @@
             });
         }
 
-        // --- ИМПОРТ ТОЧЕК ИЗ KML (ДЛЯ АДМИНА) ---
         document.getElementById('import-kml-btn').onclick = () => {
             document.getElementById('kml-file-input').click();
         };
@@ -701,14 +697,14 @@
             for (let i = 0; i < placemarks.length; i++) {
                 const pm = placemarks[i];
                 const pointNode = pm.getElementsByTagName("Point")[0];
-                if (!pointNode) continue; // Пропускаем линии
+                if (!pointNode) continue;
 
                 const nameNode = pm.getElementsByTagName("name")[0];
                 const descNode = pm.getElementsByTagName("description")[0];
                 const coordsNode = pointNode.getElementsByTagName("coordinates")[0];
 
                 const name = nameNode ? nameNode.textContent.trim() : "";
-                if (!name) continue; // Пропускаем безымянные метки-дубли
+                if (!name) continue;
 
                 const desc = descNode ? descNode.textContent.trim() : "";
                 const coordsParts = coordsNode.textContent.trim().split(",");
@@ -717,7 +713,6 @@
 
                 if (isNaN(lat) || isNaN(lng)) continue;
 
-                // Проверяем, есть ли уже точка с таким названием или такими же координатами
                 const alreadyExists = allLocations.some(loc => 
                     loc.name.trim().toLowerCase() === name.toLowerCase() ||
                     (Math.abs(loc.lat - lat) < 0.0002 && Math.abs(loc.lng - lng) < 0.0002)
@@ -756,7 +751,6 @@
             }
         };
 
-        // --- ЛОГИКА ВХОДА ---
         async function startApp(adminMode) {
             isAdmin = adminMode;
             document.getElementById('login-screen').style.display = 'none';
@@ -787,7 +781,6 @@
             }
         };
 
-        // --- КЛУБ ---
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
         document.getElementById('btn-pay').onclick = () => {
@@ -804,10 +797,12 @@
             }
         };
 
-        // --- ЗАГРУЗКА ФОТО В SUPABASE ---
+        // --- ИСПРАВЛЕНА ЗАГРУЗКА ФОТО ПАЧКОЙ ---
         async function uploadPhotosBatch(fileInput) {
             var urls = [];
             var files = fileInput.files;
+            if (!files || files.length === 0) return urls;
+
             for (let i = 0; i < files.length; i++) {
                 let file = files[i];
                 let fileExt = file.name.split('.').pop();
@@ -815,7 +810,7 @@
 
                 const { error: uploadError } = await db.storage.from('location-photos').upload(fileName, file);
                 if (uploadError) {
-                    showToast('Ошибка фото: ' + uploadError.message, true);
+                    showToast('Ошибка загрузки фото: ' + uploadError.message, true);
                 } else {
                     const { data: pubData } = db.storage.from('location-photos').getPublicUrl(fileName);
                     urls.push(pubData.publicUrl);
@@ -824,7 +819,6 @@
             return urls;
         }
 
-        // --- АДМИН: РЕДАКТИРОВАНИЕ И СОРТИРОВКА ФОТО ---
         window.openEditForm = (id) => {
             if (!isAdmin) return;
             var loc = allLocations.find(l => l.id === id);
@@ -942,7 +936,6 @@
             document.getElementById('edit-form').classList.remove('open');
         };
 
-        // --- АДМИН: УДАЛЕНИЕ И СТАТУС КЛУБА ---
         window.deletePoint = async (id) => {
             if (!isAdmin) return;
             if (confirm('Удалить точку?')) {
@@ -960,7 +953,6 @@
             else { showToast('Статус изменён'); map.closePopup(); loadData(); }
         };
 
-        // --- АДМИН: ДОБАВЛЕНИЕ ТОЧКИ ---
         document.getElementById('add-point-btn').onclick = () => {
             document.getElementById('edit-form').classList.remove('open');
             document.getElementById('add-form').classList.toggle('open');
