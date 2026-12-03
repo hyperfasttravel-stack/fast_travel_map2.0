@@ -835,23 +835,20 @@
             }
         };
 
-        // --- КЛУБ ---
+                // --- КЛУБ ---
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
         
         document.getElementById('btn-pay').onclick = () => {
-        const botUrl = 'https://' + 'max.ru/@se13392936_bot';
-        window.location.href = botUrl;
+            const botUrl = 'https://' + 'max.ru/se13392936_bot';
+            window.location.href = botUrl;
         };
 
         document.getElementById('club-activate-btn').onclick = async () => {
-            const nowIso = new Date().toISOString();
-            const { data, error } = await db
-            .from('club_members')
-            .select('id, expires_at')
-            .eq('password', enteredPass)
-            .gt('expires_at', nowIso)
-            .maybeSingle();
+            const enteredPass = document.getElementById('club-password-input').value.trim();
+            if (!enteredPass) {
+                showToast('Введите пароль', true);
+                return;
             }
 
             const activateBtn = document.getElementById('club-activate-btn');
@@ -870,11 +867,13 @@
                 return;
             }
 
-            // 2. Проверка персонального пароля из базы Supabase (club_members)
+            // 2. Проверка персонального пароля из базы Supabase (с учётом срока 30 дней)
+            const nowIso = new Date().toISOString();
             const { data, error } = await db
                 .from('club_members')
-                .select('id')
+                .select('id, expires_at')
                 .eq('password', enteredPass)
+                .gt('expires_at', nowIso)
                 .maybeSingle();
 
             activateBtn.disabled = false;
@@ -887,7 +886,7 @@
                 document.getElementById('club-modal').style.display = 'none';
                 loadData();
             } else {
-                showToast('Неверный пароль', true);
+                showToast('Неверный пароль или срок подписки истёк', true);
             }
         };
         async function uploadPhotosBatch(fileInput) {
