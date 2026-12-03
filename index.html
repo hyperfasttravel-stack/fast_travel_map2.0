@@ -9,8 +9,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
-    <link rel="stylesheet" href="https://jsdelivr.net">
-
+    
     <style>
         body, html { margin: 0; padding: 0; height: 100%; background-color: #1a1a1a; font-family: Arial, sans-serif; overflow: hidden; }
         #map { width: 100%; height: 100vh; background-color: #1a1a1a; filter: brightness(1.3) contrast(1.2) saturate(1.1); }
@@ -243,51 +242,19 @@
             <button id="club-close-btn" style="background:#444; margin-top:5px;">Закрыть</button>
         </div>
     </div>
-
+        <div id="lightbox-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:99999; flex-direction:column; justify-content:center; align-items:center; touch-action:pan-y;">
+        <button id="lb-close" style="position:absolute; top:15px; right:15px; background:#222; color:#fff; border:1px solid #555; border-radius:50%; width:42px; height:42px; font-size:22px; cursor:pointer; z-index:2;">✕</button>
+        <div id="lb-counter" style="position:absolute; top:22px; left:20px; color:#ccc; font-size:14px;">1 / 1</div>
+        <button id="lb-prev" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:rgba(0,0,0,0.5); color:#fff; border:none; font-size:30px; padding:10px 14px; border-radius:8px; cursor:pointer;">‹</button>
+        <img id="lb-img" src="" style="max-width:96%; max-height:85vh; object-fit:contain; border-radius:6px; user-select:none;">
+        <button id="lb-next" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:rgba(0,0,0,0.5); color:#fff; border:none; font-size:30px; padding:10px 14px; border-radius:8px; cursor:pointer;">›</button>
+    </div>
     <div id="toast"></div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script type="module">
-        import PhotoSwipeLightbox from 'https://jsdelivr.net';
-
-window.pswpLightbox = new PhotoSwipeLightbox({
-    gallery: '.popup-gallery',
-    children: 'a',
-    pswpModule: () => import('https://jsdelivr.net'),
-    showHideAnimationType: 'fade',
-    closeOnVerticalDrag: true
-});
-        let pswpHistoryPushed = false;
-
-        window.pswpLightbox.on('afterInit', () => {
-            if (!pswpHistoryPushed) {
-                history.pushState({ pswpOpen: true }, '', window.location.href);
-                pswpHistoryPushed = true;
-            }
-        });
-
-        window.pswpLightbox.on('destroy', () => {
-            if (pswpHistoryPushed) {
-                pswpHistoryPushed = false;
-                if (history.state && history.state.pswpOpen) {
-                    history.back();
-                }
-            }
-        });
-
-        window.addEventListener('popstate', () => {
-            if (window.pswpLightbox && window.pswpLightbox.pswp) {
-                pswpHistoryPushed = false;
-                window.pswpLightbox.pswp.close();
-            }
-        });
-
-        window.pswpLightbox.init();
-    </script>
-
     <script>
         var map = L.map('map', { zoomControl: false }).setView([53.195873, 50.100193], 10);
         L.control.zoom({ position: 'bottomleft' }).addTo(map);
@@ -615,8 +582,8 @@ window.pswpLightbox = new PhotoSwipeLightbox({
                 if (loc.image_url && loc.image_url.trim() !== '') {
                     var urls = loc.image_url.split(',').map(s => s.trim()).filter(s => s);
                     imgHtml = `<div class="popup-gallery">`;
-                     urls.forEach(url => { 
-                        imgHtml += `<a href="${url}" data-pswp-width="1600" data-pswp-height="1200"><img src="${url}" onerror="this.style.display='none'"></a>`; 
+                    urls.forEach((url, idx) => { 
+                        imgHtml += `<a href="javascript:void(0)" onclick="openLightbox(${loc.id}, ${idx})"><img src="${url}" loading="lazy" onerror="this.style.display='none'"></a>`; 
                     });
                     imgHtml += `</div>`;
                 }
@@ -897,9 +864,16 @@ window.pswpLightbox = new PhotoSwipeLightbox({
             }
         };
         window.addEventListener('DOMContentLoaded', () => {
-    const savedRole = localStorage.getItem('ft_role');
-    if (savedRole === 'admin') startApp(true);
-    else if (savedRole === 'user') startApp(false);
+            function initSavedSession() {
+            try {
+                const savedRole = localStorage.getItem('ft_role');
+                if (savedRole === 'admin') startApp(true);
+                else if (savedRole === 'user') startApp(false);
+            } catch (e) {
+                console.warn('Storage blocked:', e);
+            }
+        }
+        initSavedSession();
 });
 
                 // --- КЛУБ ---
@@ -972,19 +946,48 @@ window.pswpLightbox = new PhotoSwipeLightbox({
             location.reload();
         };
 
+        function compressImage(file, maxWidth = 1400, quality = 0.82) {
+            return new Promise((resolve) => {
+                if (!file.type.startsWith('image/')) { resolve(file); return; }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxWidth) {
+                            h = Math.round((h * maxWidth) / w);
+                            w = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        canvas.toBlob((blob) => {
+                            resolve(blob || file);
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = () => resolve(file);
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => resolve(file);
+                reader.readAsDataURL(file);
+            });
+        }
+
         async function uploadPhotosBatch(fileInput) {
             var urls = [];
             var files = fileInput.files;
             if (!files || files.length === 0) return urls;
 
             for (let i = 0; i < files.length; i++) {
-                                const activeBtn = document.getElementById('form-save').disabled ? document.getElementById('form-save') : document.getElementById('edit-save');
-                if (activeBtn) activeBtn.innerText = `Загрузка ${i + 1} из ${files.length}...`;
-                let file = files[i];
-                let fileExt = file.name.split('.').pop();
-                let fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+                const activeBtn = document.getElementById('form-save').disabled ? document.getElementById('form-save') : document.getElementById('edit-save');
+                if (activeBtn) activeBtn.innerText = `Сжатие и загрузка ${i + 1}/${files.length}...`;
+                
+                let compressedBlob = await compressImage(files[i]);
+                let fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.jpg`;
 
-                const { error: uploadError } = await db.storage.from('location-photos').upload(fileName, file);
+                const { error: uploadError } = await db.storage.from('location-photos').upload(fileName, compressedBlob, { contentType: 'image/jpeg' });
                 if (uploadError) {
                     showToast('Ошибка загрузки фото: ' + uploadError.message, true);
                 } else {
@@ -994,7 +997,6 @@ window.pswpLightbox = new PhotoSwipeLightbox({
             }
             return urls;
         }
-
         window.openEditForm = (id) => {
             if (!isAdmin) return;
             var loc = allLocations.find(l => l.id === id);
@@ -1195,6 +1197,51 @@ window.pswpLightbox = new PhotoSwipeLightbox({
 
         document.getElementById('locate-btn').onclick = () => { map.locate({setView: true, maxZoom: 16}); };
         map.on('locationfound', function(e) { L.marker(e.latlng, { icon: customIcon }).addTo(map).bindPopup('Вы здесь!').openPopup(); });
+                let lbPhotos = [], lbIndex = 0, lbTouchStartX = 0;
+
+        window.openLightbox = (locId, index) => {
+            const loc = allLocations.find(l => l.id === locId);
+            if (!loc || !loc.image_url) return;
+            lbPhotos = loc.image_url.split(',').map(s => s.trim()).filter(s => s);
+            if (lbPhotos.length === 0) return;
+            lbIndex = index;
+            updateLightboxUI();
+            document.getElementById('lightbox-overlay').style.display = 'flex';
+            history.pushState({ lbOpen: true }, '');
+        };
+
+        function updateLightboxUI() {
+            document.getElementById('lb-img').src = lbPhotos[lbIndex];
+            document.getElementById('lb-counter').innerText = `${lbIndex + 1} / ${lbPhotos.length}`;
+            document.getElementById('lb-prev').style.display = lbPhotos.length > 1 ? 'block' : 'none';
+            document.getElementById('lb-next').style.display = lbPhotos.length > 1 ? 'block' : 'none';
+        }
+
+        function closeLightbox(fromPopState = false) {
+            const ov = document.getElementById('lightbox-overlay');
+            if (ov.style.display === 'none') return;
+            ov.style.display = 'none';
+            document.getElementById('lb-img').src = '';
+            if (!fromPopState && history.state && history.state.lbOpen) {
+                history.back();
+            }
+        }
+
+        document.getElementById('lb-close').onclick = () => closeLightbox(false);
+        document.getElementById('lb-prev').onclick = () => { lbIndex = (lbIndex - 1 + lbPhotos.length) % lbPhotos.length; updateLightboxUI(); };
+        document.getElementById('lb-next').onclick = () => { lbIndex = (lbIndex + 1) % lbPhotos.length; updateLightboxUI(); };
+
+        const lbEl = document.getElementById('lightbox-overlay');
+        lbEl.addEventListener('touchstart', e => { lbTouchStartX = e.changedTouches[0].screenX; }, { passive: true });
+        lbEl.addEventListener('touchend', e => {
+            const diff = e.changedTouches[0].screenX - lbTouchStartX;
+            if (Math.abs(diff) > 40) {
+                if (diff < 0) document.getElementById('lb-next').click();
+                else document.getElementById('lb-prev').click();
+            }
+        }, { passive: true });
+
+        window.addEventListener('popstate', () => closeLightbox(true));
     </script>
 </body>
 </html>
