@@ -301,7 +301,9 @@
             display: block !important;
             opacity: 1 !important;
             visibility: visible !important;
-                    /* === ФИКС ОПИСАНИЯ НА ТЕЛЕФОНЕ === */
+        }
+
+        /* === ФИКС ОПИСАНИЯ НА ТЕЛЕФОНЕ === */
         @media (max-width: 768px) {
             .leaflet-popup-content {
                 width: 100vw !important;
@@ -323,29 +325,27 @@
         /* === ЭФФЕКТ РАСХОДЯЩЕГОСЯ КОЛЬЦА ВОДЫ (RIPPLE) === */
         .tap-ripple {
             position: fixed;
-            width: 24px;
-            height: 24px;
-            margin-left: -12px;
-            margin-top: -12px;
+            width: 28px;
+            height: 28px;
+            margin-left: -14px;
+            margin-top: -14px;
             border-radius: 50%;
-            border: 2px solid #00d4ff;
-            background: rgba(0, 212, 255, 0.25);
-            box-shadow: 0 0 12px rgba(0, 212, 255, 0.8);
+            border: 2.5px solid #00d4ff;
+            background: rgba(0, 212, 255, 0.3);
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.9);
             pointer-events: none;
             z-index: 999999;
+            -webkit-animation: waterRing 0.55s ease-out forwards;
             animation: waterRing 0.55s ease-out forwards;
         }
-        @keyframes waterRing {
-            0% {
-                transform: scale(0.4);
-                opacity: 1;
-            }
-            100% {
-                transform: scale(3.6);
-                opacity: 0;
-            }
+        @-webkit-keyframes waterRing {
+            0% { -webkit-transform: scale(0.3); transform: scale(0.3); opacity: 1; }
+            100% { -webkit-transform: scale(3.5); transform: scale(3.5); opacity: 0; }
         }
-            
+        @keyframes waterRing {
+            0% { transform: scale(0.3); opacity: 1; }
+            100% { transform: scale(3.5); opacity: 0; }
+        }
     </style>
 
 </head>
@@ -1623,20 +1623,24 @@
                 triggerHaptic();
             }
         }, { passive: true });
-                function spawnWaterRipple(x, y) {
-            if (!x && !y) return;
+        function spawnWaterRipple(x, y) {
+            if (typeof x !== 'number' || typeof y !== 'number') return;
             const ring = document.createElement('div');
             ring.className = 'tap-ripple';
             ring.style.left = x + 'px';
             ring.style.top = y + 'px';
             document.body.appendChild(ring);
-            setTimeout(() => ring.remove(), 560);
+            setTimeout(() => ring.remove(), 580);
         }
 
-        document.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('button, .location-item, .list-filter-btn, .popup-content img, .leaflet-control-layers-toggle, .leaflet-control-layers-selector, .leaflet-marker-icon')) {
-                spawnWaterRipple(e.clientX, e.clientY);
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches[0]) {
+                spawnWaterRipple(e.touches[0].clientX, e.touches[0].clientY);
             }
+        }, { passive: true });
+
+        document.addEventListener('mousedown', (e) => {
+            spawnWaterRipple(e.clientX, e.clientY);
         }, { passive: true });
     </script>
 </body>
