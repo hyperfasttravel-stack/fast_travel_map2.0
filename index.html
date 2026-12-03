@@ -457,7 +457,7 @@
             });
         }
 
-        function rebuildMapLayers() {
+                function rebuildMapLayers() {
             // Если слои уже созданы, просто обновляем их видимость
             if (Object.keys(clusters).length > 0) {
                 categories.forEach(cat => {
@@ -474,38 +474,10 @@
                         if (!map.hasLayer(clusters["Клуб"])) map.addLayer(clusters["Клуб"]);
                     } else {
                         if (map.hasLayer(clusters["Клуб"])) map.removeLayer(clusters["Клуб"]);
-                  document.getElementById('btn-pay').onclick = () => {
-            window.open('https://max.ru', '_blank');
-        };
-
-        document.getElementById('club-activate-btn').onclick = async () => {
-            const enteredPass = document.getElementById('club-password-input').value.trim();
-            if (!enteredPass) return;
-
-            if (enteredPass === CLUB_PASSWORD) {
-                isPremiumUser = true;
-                showToast('Добро пожаловать в клуб!');
-                document.getElementById('club-modal').style.display = 'none';
-                loadData();
+                    }
+                }
                 return;
             }
-
-            const { data, error } = await db
-                .from('club_members')
-                .select('id')
-                .eq('password', enteredPass)
-                .maybeSingle();
-
-            if (!error && data) {
-                isPremiumUser = true;
-                showToast('Доступ в Клуб активирован!');
-                document.getElementById('club-modal').style.display = 'none';
-                loadData();
-            } else {
-                showToast('Неверный пароль', true);
-            }
-        };
-
 
             var overlayMaps = {};
             categories.forEach(cat => {
@@ -520,6 +492,7 @@
 
             layerControl = L.control.layers(null, overlayMaps, { collapsed: false, position: 'topright' }).addTo(map);
         }
+
 
         function sharePoint(name, lat, lng) {
             var url = `${window.location.origin}${window.location.pathname}?lat=${lat}&lng=${lng}`;
@@ -627,7 +600,7 @@
                         <div style="font-size:11px; color:#888; margin-bottom:6px;">Раздел: ${loc.layer || 'Другое'}</div>
                         ${loc.description || ''}${imgHtml}
                         <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🚗 Добавить в маршрут</button>
-                        <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
+                        <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
                         ${adminHtml}
                     </div>
                 `;
