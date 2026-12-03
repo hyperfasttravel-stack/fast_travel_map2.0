@@ -250,6 +250,29 @@
             .action-btn { padding: 12px !important; font-size: 14px !important; border-radius: 10px !important; margin-top: 8px !important; }
             .leaflet-control-layers { max-width: 155px; font-size: 12px; border-radius: 10px !important; }
         }
+                /* Чёткое отображение текста описания в карточке точки */
+        .popup-desc {
+            color: #e6e6e6 !important;
+            font-size: 14px !important;
+            line-height: 1.5 !important;
+            margin: 8px 0 10px 0 !important;
+            white-space: pre-line;
+            word-break: break-word;
+            display: block !important;
+        }
+
+        /* Голубое/белое неоновое свечение для геолокации и кнопки смены роли */
+        @keyframes cyanPulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.7), 0 0 12px rgba(255, 255, 255, 0.35); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 212, 255, 0), 0 0 20px rgba(0, 212, 255, 0.75); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0), 0 0 12px rgba(255, 255, 255, 0.35); }
+        }
+        #locate-btn, #role-switch-btn, #add-point-btn {
+
+            border: 1.5px solid #00d4ff !important;
+            animation: cyanPulse 2.6s infinite !important;
+            transition: transform 0.15s ease !important;
+        }
     </style>
 </head>
 
@@ -740,11 +763,16 @@
                     adminHtml += `<button class="delete-btn action-btn" onclick="deletePoint(${loc.id})">Удалить точку</button>`;
                 }
 
+                var descBlock = (loc.description && loc.description.trim() !== '') 
+                    ? `<div class="popup-desc">${loc.description}</div>` 
+                    : '';
+
                 var popupContent = `
                     <div class="popup-content">
                         <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b>
-                        <div style="font-size:11px; color:#888; margin-bottom:6px;">Раздел: ${loc.layer || 'Другое'}</div>
-                        ${loc.description || ''}${imgHtml}
+                        <div style="font-size:11px; color:#999; margin-bottom:4px;">Раздел: ${loc.layer || 'Другое'}</div>
+                        ${descBlock}
+                        ${imgHtml}
                         <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🚗 Добавить в маршрут</button>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
                         ${adminHtml}
@@ -757,8 +785,10 @@
                 }).bindPopup(popupContent, { autoPanPadding: [20, 20] });
 
                 // Сброс активного маркера при клике на карту или другой маркер
-                marker.on('click', () => {
-                    if (activeMarker && activeMarker !== marker) {
+                
+                 marker.on('click', () => {
+                    if (navigator.vibrate) navigator.vibrate(18);
+                        if (activeMarker && activeMarker !== marker) {
                         var prevId = activeMarker.locId;
                         if (prevId && markerStore[prevId]) {
                             markerStore[prevId].setIcon(markerStore[prevId].originalIcon);
@@ -1016,11 +1046,12 @@
             document.getElementById('login-screen').style.display = 'flex';
         };
 
-        document.getElementById('btn-user').onclick = () => {
-            isPremiumUser = false;
-            localStorage.removeItem('ft_premium');
-            startApp(false);
-        };
+     document.getElementById('btn-user').onclick = () => {
+         isPremiumUser = false;
+         localStorage.removeItem('ft_premium');
+         startApp(false);
+         showToast('Добро пожаловать на карту Fast Travel!');
+     };
 
         document.getElementById('btn-login-club').onclick = () => {
             document.getElementById('admin-form').style.display = 'none';
@@ -1427,11 +1458,11 @@
 
         map.on('locationerror', function(e) {
             if (e.code === 1) {
-                showToast('Включите геолокацию (GPS) на телефоне', true);
+                showToast('Включите геолокацию (GPS)', true);
             } else if (e.code === 3) {
                 showToast('Нет сигнала GPS — попробуйте на открытом месте', true);
             } else {
-                showToast('Включите геолокацию (GPS) на телефоне', true);
+                showToast('Включите геолокацию (GPS)', true);
             }
         });
 
@@ -1484,12 +1515,11 @@
         }, { passive: true });
 
         window.addEventListener('popstate', () => closeLightbox(true));
-        document.addEventListener('click', (e) => {
-            if (e.target.closest('button, .location-item, .list-filter-btn')) {
-                if (navigator.vibrate) navigator.vibrate(15);
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button, .location-item, .list-filter-btn, .popup-content img, .leaflet-control-layers-selector')) {
+                if (navigator.vibrate) navigator.vibrate(18);
             }
         }, { passive: true });
-
     </script>
 </body>
 </html>
