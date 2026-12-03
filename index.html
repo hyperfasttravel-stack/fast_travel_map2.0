@@ -1296,8 +1296,38 @@
         document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
         document.getElementById('search-input').addEventListener('input', () => renderList());
 
-        document.getElementById('locate-btn').onclick = () => { map.locate({setView: true, maxZoom: 16}); };
-        map.on('locationfound', function(e) { L.marker(e.latlng, { icon: customIcon }).addTo(map).bindPopup('Вы здесь!').openPopup(); });
+        var userLocationMarker = null;
+        document.getElementById('locate-btn').onclick = () => {
+            if (!navigator.geolocation) {
+                showToast('Ваш браузер не поддерживает геолокацию', true);
+                return;
+            }
+            showToast('Определяю местоположение...');
+            map.locate({ setView: true, maxZoom: 16, enableHighAccuracy: true, timeout: 10000 });
+        };
+
+        map.on('locationfound', function(e) {
+            if (userLocationMarker) map.removeLayer(userLocationMarker);
+            userLocationMarker = L.circleMarker(e.latlng, {
+                radius: 9,
+                fillColor: '#00d4ff',
+                color: '#ffffff',
+                weight: 3,
+                opacity: 1,
+                fillOpacity: 0.95
+            }).addTo(map).bindPopup('📍 Вы здесь!').openPopup();
+        });
+
+        map.on('locationerror', function(e) {
+            if (e.code === 1) {
+                showToast('Включите геолокацию (GPS) на телефоне и разрешите доступ в браузере', true);
+            } else if (e.code === 3) {
+                showToast('Не удалось поймать сигнал GPS — выйдите на открытое место', true);
+            } else {
+                showToast('Включите геолокацию на устройстве, чтобы увидеть себя на карте', true);
+            }
+        });
+
                 let lbPhotos = [], lbIndex = 0, lbTouchStartX = 0;
 
         window.openLightbox = (locId, index) => {
@@ -1347,6 +1377,12 @@
         }, { passive: true });
 
         window.addEventListener('popstate', () => closeLightbox(true));
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('button, .location-item, .list-filter-btn')) {
+                if (navigator.vibrate) navigator.vibrate(15);
+            }
+        }, { passive: true });
+
     </script>
 </body>
 </html>
