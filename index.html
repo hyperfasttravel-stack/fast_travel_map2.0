@@ -318,35 +318,6 @@ Promise.all([
 
         const SUPABASE_URL = 'https://supabase.co';
 
-            layers.forEach(layer => {
-                // 1. Все текстовые подписи городов, посёлков и улиц показываем только при приближении (с 12 зума)
-                if (layer.type === 'symbol') {
-                    glMap.setLayerZoomRange(layer.id, 12, 24);
-                    // Оставляем только русские названия (без английского дублирования)
-                    if (layer.layout && layer.layout['text-field']) {
-                        glMap.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:ru'], ['get', 'name']]);
-                    }
-                }
-                // 2. Фон земли делаем глубоким чёрным
-                if (layer.id === 'background' || layer.id.includes('landcover') || layer.id.includes('landuse')) {
-                    if (layer.type === 'background') glMap.setPaintProperty(layer.id, 'background-color', '#0a0a0a');
-                    if (layer.type === 'fill') glMap.setPaintProperty(layer.id, 'fill-color', '#111111');
-                }
-                // 3. Основные дороги делаем чёткими светло-серыми/белыми
-                if (layer.type === 'line' && layer.id.includes('road')) {
-                    glMap.setPaintProperty(layer.id, 'line-color', '#8a8a8a');
-                }
-            });
-        });
-
-
-
-
-
-
-
-
-
         const SUPABASE_URL = 'https://rawcofbihkxhzxnuhksr.supabase.co'; 
         const SUPABASE_KEY = 'sb_publishable_-IcL5KI7zFxj4IOQom6nDQ_q9UVr77T';
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
