@@ -430,6 +430,30 @@
             background: rgba(0, 212, 255, 0.5);
             border-radius: 6px;
         }
+                /* === СТИЛЬ WINDOWS TERMINAL (ПОЛУПРОЗРАЧНЫЙ АКРИЛ + НЕОН) === */
+        .leaflet-popup-content-wrapper,
+        #sidebar,
+        .login-box,
+        #club-modal .modal-content,
+        .floating-form,
+        #menu-btn,
+        #role-switch-btn,
+        #locate-btn,
+        .leaflet-control-layers,
+        #toast {
+            background: rgba(14, 18, 24, 0.74) !important;
+            backdrop-filter: blur(16px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+            border: 1.5px solid rgba(0, 212, 255, 0.65) !important;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.75), inset 0 0 14px rgba(0, 212, 255, 0.12) !important;
+        }
+        .leaflet-popup-tip {
+            background: rgba(14, 18, 24, 0.85) !important;
+        }
+        #club-modal .modal-content {
+            border-color: rgba(180, 0, 255, 0.75) !important;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), inset 0 0 16px rgba(180, 0, 255, 0.18) !important;
+        }
     </style>
 
 </head>
@@ -561,7 +585,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         var map = L.map('map', { zoomControl: false, tapTolerance: 25 }).setView([53.195873, 50.100193], 10);
-        L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
         const tileHost = 'https://tiles.stadiamaps.' + 'com/tiles/alidade_smooth_dark/{z}/{x}/{y}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1';
         L.tileLayer(tileHost, {
