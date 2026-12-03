@@ -267,13 +267,43 @@
             70% { box-shadow: 0 0 0 10px rgba(0, 212, 255, 0), 0 0 20px rgba(0, 212, 255, 0.75); }
             100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0), 0 0 12px rgba(255, 255, 255, 0.35); }
         }
-        #locate-btn, #role-switch-btn, #add-point-btn {
-
+        #locate-btn, #role-switch-btn, #add-point-btn, #menu-btn, .leaflet-control-layers {
             border: 1.5px solid #00d4ff !important;
             animation: cyanPulse 2.6s infinite !important;
             transition: transform 0.15s ease !important;
         }
+
+        /* Красивый вид сворачиваемого фильтра слоёв справа сверху */
+        .leaflet-control-layers {
+            border-radius: 10px !important;
+            padding: 4px !important;
+        }
+        .leaflet-control-layers-toggle {
+            width: 36px !important;
+            height: 36px !important;
+            background-size: 20px 20px !important;
+            filter: invert(72%) sepia(85%) saturate(2400%) hue-rotate(155deg) brightness(102%) contrast(104%);
+        }
+        .leaflet-control-layers-expanded {
+            padding: 10px 14px !important;
+            color: #fff !important;
+            font-size: 13px !important;
+        }
+
+        /* Гарантированное отображение описания точки на любых экранах */
+        .popup-desc {
+            color: #ffffff !important;
+            font-size: 14px !important;
+            line-height: 1.5 !important;
+            margin: 8px 0 10px 0 !important;
+            white-space: normal !important;
+            word-wrap: break-word !important;
+            display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
     </style>
+
 </head>
 
 <body>
@@ -651,7 +681,7 @@
             clusters["Клуб"].addTo(map);
             overlayMaps["⭐ Клуб"] = clusters["Клуб"];
 
-            layerControl = L.control.layers(null, overlayMaps, { collapsed: false, position: 'topright' }).addTo(map);
+            layerControl = L.control.layers(null, overlayMaps, { collapsed: true, position: 'topright' }).addTo(map);
         }
 
 
@@ -1515,9 +1545,34 @@
         }, { passive: true });
 
         window.addEventListener('popstate', () => closeLightbox(true));
-        document.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('button, .location-item, .list-filter-btn, .popup-content img, .leaflet-control-layers-selector')) {
-                if (navigator.vibrate) navigator.vibrate(18);
+        // Создаём скрытый нативный переключатель для тактильного отклика Taptic Engine на iPhone (iOS 17.4+)
+        const iosHapticWrap = document.createElement('div');
+        iosHapticWrap.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none;';
+        iosHapticWrap.innerHTML = '<input type="checkbox" switch id="ios-haptic-switch"><label for="ios-haptic-switch" id="ios-haptic-label"></label>';
+        document.body.appendChild(iosHapticWrap);
+
+        function triggerHaptic() {
+            try {
+                // 1. Для Android
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                    navigator.vibrate(25);
+                    return;
+                }
+                // 2. Для iPhone (iOS Safari Taptic Engine)
+                const lbl = document.getElementById('ios-haptic-label');
+                if (lbl) lbl.click();
+            } catch (err) {}
+        }
+
+        document.addEventListener('touchend', (e) => {
+            if (e.target.closest('button, .location-item, .list-filter-btn, .popup-content img, .leaflet-control-layers-toggle, .leaflet-control-layers-selector, .leaflet-marker-icon')) {
+                triggerHaptic();
+            }
+        }, { passive: true });
+
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('button, .location-item, .list-filter-btn, .popup-content img, .leaflet-control-layers-toggle, .leaflet-control-layers-selector')) {
+                triggerHaptic();
             }
         }, { passive: true });
     </script>
