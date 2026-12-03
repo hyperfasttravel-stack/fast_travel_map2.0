@@ -862,22 +862,57 @@
             }
         };
 
+        // --- КЛУБ ---
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
+        
         document.getElementById('btn-pay').onclick = () => {
-            alert('Перенаправление на оплату ЮKassa будет подключено после проверки документов.');
+            window.open('https://' + 'max.ru/ЮЗЕРНЕЙМ_БОТА', '_blank');
         };
-        document.getElementById('club-activate-btn').onclick = () => {
-            if (document.getElementById('club-password-input').value === CLUB_PASSWORD) {
+
+        document.getElementById('club-activate-btn').onclick = async () => {
+            const enteredPass = document.getElementById('club-password-input').value.trim();
+            if (!enteredPass) {
+                showToast('Введите пароль', true);
+                return;
+            }
+
+            const activateBtn = document.getElementById('club-activate-btn');
+            activateBtn.disabled = true;
+            activateBtn.innerText = 'Проверка...';
+
+            // 1. Проверка резервного общего пароля
+            if (enteredPass === CLUB_PASSWORD) {
                 isPremiumUser = true;
+                sessionStorage.setItem('ft_premium', 'true');
                 showToast('Добро пожаловать в клуб!');
+                document.getElementById('club-modal').style.display = 'none';
+                activateBtn.disabled = false;
+                activateBtn.innerText = 'Активировать';
+                loadData();
+                return;
+            }
+
+            // 2. Проверка персонального пароля из базы Supabase (club_members)
+            const { data, error } = await db
+                .from('club_members')
+                .select('id')
+                .eq('password', enteredPass)
+                .maybeSingle();
+
+            activateBtn.disabled = false;
+            activateBtn.innerText = 'Активировать';
+
+            if (!error && data) {
+                isPremiumUser = true;
+                sessionStorage.setItem('ft_premium', 'true');
+                showToast('Доступ в Клуб активирован!');
                 document.getElementById('club-modal').style.display = 'none';
                 loadData();
             } else {
                 showToast('Неверный пароль', true);
             }
         };
-
         async function uploadPhotosBatch(fileInput) {
             var urls = [];
             var files = fileInput.files;
