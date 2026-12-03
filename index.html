@@ -270,17 +270,53 @@
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
+                function loadScript(src) {
+            return new Promise((res, rej) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = res;
+                s.onerror = rej;
+                document.head.appendChild(s);
+            });
+        }
+        const mlCss = document.createElement('link');
+        mlCss.rel = 'stylesheet';
+        mlCss.href = 'https://unpkg.' + 'com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+        document.head.appendChild(mlCss);
+
         var map = L.map('map', { zoomControl: false }).setView([53.195873, 50.100193], 10);
         L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
                 // 1. Базовая тёмная карта БЕЗ надписей (всегда видна)
         const stadiaStyleUrl = 'https://tiles.stadiamaps.' + 'com/styles/alidade_smooth_dark.json?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1';
         
-        const glLayer = L.maplibreGL({
-            style: stadiaStyleUrl
-        }).addTo(map);
+        Promise.all([
+            loadScript('https://unpkg.' + 'com/maplibre-gl@4.7.1/dist/maplibre-gl.js'),
+            loadScript('https://unpkg.' + 'com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js')
+        ]).then(() => {
+            const stadiaStyleUrl = 'https://tiles.stadiamaps.' + 'com/styles/alidade_smooth_dark.json?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1';
+            const glLayer = L.maplibreGL({ style: stadiaStyleUrl }).addTo(map);
 
-        glLayer.getMaplibreMap().on('style.load', function() {
+            glLayer.getMaplibreMap().on('style.load', function() {
+                const glMap = glLayer.getMaplibreMap();
+                glMap.getStyle().layers.forEach(layer => {
+                    if (layer.type === 'symbol') {
+                        glMap.setLayerZoomRange(layer.id, 12, 24);
+                        if (layer.layout && layer.layout['text-field']) {
+                            glMap.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:ru'], ['get', 'name']]);
+                        }
+                    }
+                    if (layer.type === 'background') glMap.setPaintProperty(layer.id, 'background-color', '#0a0a0a');
+                    if (layer.type === 'fill' && (layer.id.includes('landcover') || layer.id.includes('landuse'))) {
+                        glMap.setPaintProperty(layer.id, 'fill-color', '#111111');
+                    }
+                    if (layer.type === 'line' && layer.id.includes('road')) {
+                        glMap.setPaintProperty(layer.id, 'line-color', '#8a8a8a');
+                    }
+                });
+            });
+        });
+ {
             const glMap = glLayer.getMaplibreMap();
             const layers = glMap.getStyle().layers;
 
