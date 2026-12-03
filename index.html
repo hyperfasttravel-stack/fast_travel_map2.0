@@ -395,7 +395,7 @@
         .leaflet-popup-close-button:active {
             transform: scale(0.9) !important;
         }
-                /* === ПРАВКА ТОЛЬКО ДЛЯ ПК (НЕ ЗАТРАГИВАЕТ ТЕЛЕФОН) === */
+        /* === ПРАВКА ТОЛЬКО ДЛЯ ПК === */
         @media (min-width: 769px) {
             .popup-content b {
                 padding-right: 38px !important;
@@ -405,18 +405,30 @@
                 right: 22px !important;
                 top: 12px !important;
             }
-            /* Аккуратный тонкий тёмный скроллбар вместо толстого белого */
-            .popup-content::-webkit-scrollbar {
-                width: 6px;
-            }
-            .popup-content::-webkit-scrollbar-track {
-                background: rgba(20, 24, 30, 0.6);
-                border-radius: 6px;
-            }
-            .popup-content::-webkit-scrollbar-thumb {
-                background: rgba(0, 212, 255, 0.45);
-                border-radius: 6px;
-            }
+        }
+
+        /* === ЕДИНАЯ НЕОНОВАЯ ПОЛОСКА ПРОКРУТКИ (ПК + МОБИЛКА + МЕНЮ) === */
+        .popup-content, #sidebar, .floating-form {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 212, 255, 0.5) rgba(20, 24, 30, 0.6);
+        }
+        .popup-content::-webkit-scrollbar,
+        #sidebar::-webkit-scrollbar,
+        .floating-form::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .popup-content::-webkit-scrollbar-track,
+        #sidebar::-webkit-scrollbar-track,
+        .floating-form::-webkit-scrollbar-track {
+            background: rgba(20, 24, 30, 0.6);
+            border-radius: 6px;
+        }
+        .popup-content::-webkit-scrollbar-thumb,
+        #sidebar::-webkit-scrollbar-thumb,
+        .floating-form::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.5);
+            border-radius: 6px;
         }
     </style>
 
