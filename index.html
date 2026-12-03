@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <link rel="stylesheet" href="https://unpkg.com">
 
     <style>
         body, html { margin: 0; padding: 0; height: 100%; background-color: #1a1a1a; font-family: Arial, sans-serif; overflow: hidden; }
@@ -172,6 +173,8 @@
         <div class="list-filters" id="list-filters-container"></div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
+        <button id="logout-btn" style="margin-top:20px; width:100%; padding:8px; background:#333; color:#aaa; border:1px solid #555; border-radius:6px; cursor:pointer; font-size:12px;">Сменить режим входа</button>
+
     </div>
     
     <div id="map"></div>
@@ -182,7 +185,8 @@
         <input type="text" id="form-name" placeholder="Название" required>
         <textarea id="form-desc" placeholder="Описание (дорога, ориентиры)" rows="2"></textarea>
         <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Фотографии (зажми Ctrl для выбора пачки):</label>
-        <input type="file" id="form-photos" accept="image/*" multiple>
+        <input type="file" id="form-photos" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple>
+        <div id="form-photos-count" style="font-size:11px; color:#00d4ff; margin:-6px 0 8px 0;"></div>
         <select id="form-layer"></select>
         <select id="form-type">
             <option value="false">Обычная точка</option>
@@ -211,7 +215,8 @@
         <div id="edit-current-photos" class="edit-photo-grid"></div>
 
         <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Добавить новые фото:</label>
-        <input type="file" id="edit-new-photos" accept="image/*" multiple>
+        <input type="file" id="edit-new-photos" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple>
+        <div id="edit-photos-count" style="font-size:11px; color:#00d4ff; margin:-6px 0 8px 0;"></div>
         
         <label style="font-size:12px; color:#ffaa00; display:flex; align-items:center; gap:6px; margin-bottom:10px; cursor:pointer;">
             <input type="checkbox" id="edit-replace-photos" style="margin:0; width:auto;"> Заменить старые фото новыми
@@ -245,6 +250,44 @@
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script type="module">
+        import PhotoSwipeLightbox from 'https://unpkg.com';
+        
+        window.pswpLightbox = new PhotoSwipeLightbox({
+            gallery: '.popup-gallery',
+            children: 'a',
+            pswpModule: () => import('https://unpkg.com'),
+            showHideAnimationType: 'fade',
+            closeOnVerticalDrag: true
+        });
+
+        let pswpHistoryPushed = false;
+
+        window.pswpLightbox.on('afterInit', () => {
+            if (!pswpHistoryPushed) {
+                history.pushState({ pswpOpen: true }, '', window.location.href);
+                pswpHistoryPushed = true;
+            }
+        });
+
+        window.pswpLightbox.on('destroy', () => {
+            if (pswpHistoryPushed) {
+                pswpHistoryPushed = false;
+                if (history.state && history.state.pswpOpen) {
+                    history.back();
+                }
+            }
+        });
+
+        window.addEventListener('popstate', () => {
+            if (window.pswpLightbox && window.pswpLightbox.pswp) {
+                pswpHistoryPushed = false;
+                window.pswpLightbox.pswp.close();
+            }
+        });
+
+        window.pswpLightbox.init();
+    </script>
 
     <script>
         var map = L.map('map', { zoomControl: false }).setView([53.195873, 50.100193], 10);
@@ -573,8 +616,8 @@
                 if (loc.image_url && loc.image_url.trim() !== '') {
                     var urls = loc.image_url.split(',').map(s => s.trim()).filter(s => s);
                     imgHtml = `<div class="popup-gallery">`;
-                    urls.forEach(url => { 
-                        imgHtml += `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" onerror="this.style.display='none'"></a>`; 
+                     urls.forEach(url => { 
+                        imgHtml += `<a href="${url}" data-pswp-width="1600" data-pswp-height="1200"><img src="${url}" onerror="this.style.display='none'"></a>`; 
                     });
                     imgHtml += `</div>`;
                 }
@@ -625,7 +668,21 @@
                 });
                 
                 markerStore[loc.id] = marker;
-
+                                marker.on('popupopen', () => {
+                    const popupEl = marker.getPopup().getElement();
+                    if (popupEl) {
+                        popupEl.querySelectorAll('.popup-gallery a img').forEach(img => {
+                            const fixRatio = () => {
+                                if (img.naturalWidth && img.naturalHeight) {
+                                    img.parentElement.setAttribute('data-pswp-width', img.naturalWidth);
+                                    img.parentElement.setAttribute('data-pswp-height', img.naturalHeight);
+                                }
+                            };
+                            if (img.complete) fixRatio();
+                            else img.onload = fixRatio;
+                        });
+                    }
+                });      
                 if (loc.is_premium) {
                     clusters["Клуб"].addLayer(marker);
                 } else {
@@ -724,7 +781,11 @@
                         marker.locId = loc.id;
                         marker.originalIcon = loc.is_premium ? premiumIcon : customIcon;
                         marker.setIcon(activeIcon);
-                        marker.openPopup();
+                                                var targetCluster = Object.values(clusters).find(c => c.hasLayer(marker));
+                        if (targetCluster) {
+                            targetCluster.zoomToShowLayer(marker, () => marker.openPopup());
+                        } else {
+                            marker.openPopup();
                     }
 
                     if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
@@ -895,12 +956,30 @@
                 showToast('Неверный пароль или срок подписки истёк', true);
             }
         };
+                document.getElementById('form-photos').addEventListener('change', (e) => {
+            const c = e.target.files.length;
+            document.getElementById('form-photos-count').innerText = c > 0 ? `Выбрано фото: ${c} шт.` : '';
+        });
+
+        document.getElementById('edit-new-photos').addEventListener('change', (e) => {
+            const c = e.target.files.length;
+            document.getElementById('edit-photos-count').innerText = c > 0 ? `Выбрано новых фото: ${c} шт.` : '';
+        });
+
+        document.getElementById('logout-btn').onclick = () => {
+            localStorage.removeItem('ft_role');
+            localStorage.removeItem('ft_premium');
+            location.reload();
+        };
+
         async function uploadPhotosBatch(fileInput) {
             var urls = [];
             var files = fileInput.files;
             if (!files || files.length === 0) return urls;
 
             for (let i = 0; i < files.length; i++) {
+                                const activeBtn = document.getElementById('form-save').disabled ? document.getElementById('form-save') : document.getElementById('edit-save');
+                if (activeBtn) activeBtn.innerText = `Загрузка ${i + 1} из ${files.length}...`;
                 let file = files[i];
                 let fileExt = file.name.split('.').pop();
                 let fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
