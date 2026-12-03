@@ -269,7 +269,7 @@
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-                function loadScript(src) {
+        function loadScript(src) {
             return new Promise((res, rej) => {
                 const s = document.createElement('script');
                 s.src = src;
@@ -289,7 +289,7 @@
                 // 1. Базовая тёмная карта БЕЗ надписей (всегда видна)
         const stadiaStyleUrl = 'https://tiles.stadiamaps.' + 'com/styles/alidade_smooth_dark.json?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1';
         
-        Promise.all([
+Promise.all([
             loadScript('https://unpkg.' + 'com/maplibre-gl@4.7.1/dist/maplibre-gl.js'),
             loadScript('https://unpkg.' + 'com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js')
         ]).then(() => {
@@ -315,9 +315,8 @@
                 });
             });
         });
- {
-            const glMap = glLayer.getMaplibreMap();
-            const layers = glMap.getStyle().layers;
+
+        const SUPABASE_URL = 'https://supabase.co';
 
             layers.forEach(layer => {
                 // 1. Все текстовые подписи городов, посёлков и улиц показываем только при приближении (с 12 зума)
