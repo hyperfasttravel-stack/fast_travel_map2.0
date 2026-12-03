@@ -12,7 +12,9 @@
     
     <style>
         body, html { margin: 0; padding: 0; height: 100%; background-color: #1a1a1a; font-family: Arial, sans-serif; overflow: hidden; }
-        #map { width: 100%; height: 100vh; background-color: #1a1a1a; filter: brightness(1.3) contrast(1.2) saturate(1.1); }
+        #map { width: 100%; height: 100vh; background-color: #242424; }
+         .leaflet-tile-pane { filter: brightness(1.25) contrast(1.15); }
+
 
         /* Экран входа */
         #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; display: flex; justify-content: center; align-items: center; z-index: 9999; flex-direction: column; }
@@ -143,17 +145,23 @@
         <div class="login-box">
             <h2>Fast Travel Map</h2>
             <p>Выберите режим работы с картой</p>
-            <button class="btn-user" id="btn-user">Обычный пользователь (Просмотр)</button>
-            <button class="btn-admin" id="btn-admin">Войти как Админ</button>
+            <button class="btn-user" id="btn-user">👀 Зритель (Бесплатный просмотр)</button>
+            <button class="btn-admin" id="btn-login-club" style="background:#8a00c2; margin-top:8px;">⭐ Участник Клуба</button>
+            <button class="btn-admin" id="btn-admin" style="background:#333; border:1px solid #00d4ff; color:#00d4ff; margin-top:8px;">🛠 Войти как Админ</button>
             
+            <div id="club-login-form" style="display:none; margin-top:10px;">
+                <input type="password" id="login-club-pass" placeholder="Пароль участника Клуба">
+                <button class="btn-submit" id="btn-club-submit" style="display:block; background:#b400ff; color:white;">Войти в Клуб</button>
+            </div>
+
             <div id="admin-form" style="display:none; margin-top:10px;">
                 <input type="password" id="admin-password" placeholder="Пароль администратора">
                 <button class="btn-submit" id="btn-submit">Войти в панель Админа</button>
             </div>
         </div>
     </div>
-
-    <button id="menu-btn">☰</button>
+        <button id="menu-btn">☰</button>
+    <button id="role-switch-btn" style="position:fixed; top:15px; left:65px; z-index:3000; background:#2a2a2a; color:#00d4ff; border:1px solid #00d4ff; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:bold; cursor:pointer; display:none;">👀 Зритель ▾</button>
 
     <div id="bottom-right-controls">
         <button id="clear-route-btn">✖ Сбросить маршрут</button>
@@ -163,6 +171,7 @@
             <button id="add-point-btn" title="Добавить точку">+</button>
         </div>
     </div>
+
 
     <div id="sidebar">
         <h2>Маршруты и точки</h2>
@@ -258,7 +267,13 @@
     <script>
         var map = L.map('map', { zoomControl: false }).setView([53.195873, 50.100193], 10);
         L.control.zoom({ position: 'bottomleft' }).addTo(map);
-        L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1', { maxZoom: 20 }).addTo(map);
+        L.tileLayer('https://stadiamaps.com{z}/{x}/{y}{r}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1', {
+            maxZoom: 20,
+            keepBuffer: 4,
+            updateWhenIdle: false,
+            updateWhenZooming: false
+        }).addTo(map);
+
 
         const SUPABASE_URL = 'https://rawcofbihkxhzxnuhksr.supabase.co'; 
         const SUPABASE_KEY = 'sb_publishable_-IcL5KI7zFxj4IOQom6nDQ_q9UVr77T';
@@ -566,7 +581,9 @@
         };
 
         async function loadData() {
-            const { data, error } = await db.from('locations').select('*');
+            const { data, error } = await db
+                .from('locations')
+                .select('id, name, description, lat, lng, layer, is_premium, image_url, geometry_type');   
             if (error) { showToast('Ошибка БД', true); return; }
 
             Object.values(clusters).forEach(c => c.clearLayers());
@@ -833,24 +850,95 @@
             }
         };
 
+                function updateRoleBadge() {
+            const btn = document.getElementById('role-switch-btn');
+            if (!btn) return;
+            btn.style.display = 'block';
+            if (isAdmin) {
+                btn.innerText = '🛠 Админ ▾';
+                btn.style.borderColor = '#ffaa00';
+                btn.style.color = '#ffaa00';
+            } else if (isPremiumUser) {
+                btn.innerText = '⭐ Клуб ▾';
+                btn.style.borderColor = '#b400ff';
+                btn.style.color = '#e08aff';
+            } else {
+                btn.innerText = '👀 Зритель ▾';
+                btn.style.borderColor = '#00d4ff';
+                btn.style.color = '#00d4ff';
+            }
+        }
+
         async function startApp(adminMode) {
             isAdmin = adminMode;
             localStorage.setItem('ft_role', adminMode ? 'admin' : 'user');
             document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('menu-btn').style.display = 'block';
+            document.getElementById('<button id="role-switch-btn" ...>').style.display = 'block';
             document.getElementById('bottom-right-controls').style.display = 'flex';
+            updateRoleBadge();
+
             if (isAdmin) {
                 document.getElementById('add-point-btn').style.display = 'flex';
                 document.getElementById('import-kml-btn').style.display = 'block';
+            } else {
+                document.getElementById('add-point-btn').style.display = 'none';
+                document.getElementById('import-kml-btn').style.display = 'none';
             }
             await syncCategoriesFromDB();
             buildCategoryUI();
             loadData();
         }
 
-        document.getElementById('btn-user').onclick = () => startApp(false);
+        // Открыть окно смены роли по клику на индикатор сверху
+        document.getElementById('role-switch-btn').onclick = () => {
+            document.getElementById('admin-form').style.display = 'none';
+            document.getElementById('club-login-form').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+        };
+
+        document.getElementById('btn-user').onclick = () => {
+            isPremiumUser = false;
+            localStorage.removeItem('ft_premium');
+            startApp(false);
+        };
+
+        document.getElementById('btn-login-club').onclick = () => {
+            document.getElementById('admin-form').style.display = 'none';
+            document.getElementById('club-login-form').style.display = 'block';
+        };
+
+        document.getElementById('btn-club-submit').onclick = async () => {
+            const pass = document.getElementById('login-club-pass').value.trim();
+            if (!pass) { showToast('Введите пароль Клуба', true); return; }
+
+            if (pass === CLUB_PASSWORD) {
+                isPremiumUser = true;
+                localStorage.setItem('ft_premium', 'true');
+                startApp(false);
+                showToast('Добро пожаловать в Клуб!');
+                return;
+            }
+
+            const nowIso = new Date().toISOString();
+            const { data, error } = await db
+                .from('club_members')
+                .select('id')
+                .eq('password', pass)
+                .gt('expires_at', nowIso)
+                .maybeSingle();
+
+            if (!error && data) {
+                isPremiumUser = true;
+                localStorage.setItem('ft_premium', 'true');
+                startApp(false);
+                showToast('Доступ в Клуб активирован!');
+            } else {
+                showToast('Неверный пароль или срок подписки истёк', true);
+            }
+        };
 
         document.getElementById('btn-admin').onclick = () => {
+            document.getElementById('club-login-form').style.display = 'none';
             document.getElementById('admin-form').style.display = 'block';
             document.getElementById('btn-submit').style.display = 'block';
         };
@@ -863,6 +951,7 @@
                 alert('Неверный пароль!');
             }
         };
+
         function initSavedSession() {
             try {
                 const savedRole = localStorage.getItem('ft_role');
