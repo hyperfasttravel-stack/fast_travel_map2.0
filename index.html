@@ -265,14 +265,14 @@
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        var map = L.map('map', { zoomControl: false }).setView([53.195873, 50.100193], 10);
-        L.control.zoom({ position: 'bottomleft' }).addTo(map);
-        L.tileLayer('https://stadiamaps.com{z}/{x}/{y}{r}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1', {
+        const tileHost = 'https://tiles.' + '://stadiamaps.com{z}/{x}/{y}{r}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1';
+        L.tileLayer(tileHost, {
             maxZoom: 20,
             keepBuffer: 4,
             updateWhenIdle: false,
             updateWhenZooming: false
         }).addTo(map);
+
 
 
         const SUPABASE_URL = 'https://rawcofbihkxhzxnuhksr.supabase.co'; 
@@ -873,7 +873,7 @@
             isAdmin = adminMode;
             localStorage.setItem('ft_role', adminMode ? 'admin' : 'user');
             document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('<button id="role-switch-btn" ...>').style.display = 'block';
+            document.getElementById('menu-btn').style.display = 'block';
             document.getElementById('bottom-right-controls').style.display = 'flex';
             updateRoleBadge();
 
