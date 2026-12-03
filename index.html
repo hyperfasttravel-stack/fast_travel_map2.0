@@ -840,14 +840,18 @@
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
         
         document.getElementById('btn-pay').onclick = () => {
-            window.open('https://' + 'max.ru/ЮЗЕРНЕЙМ_БОТА', '_blank');
+        const botUrl = 'https://' + 'max.ru/@se13392936_bot';
+        window.location.href = botUrl;
         };
 
         document.getElementById('club-activate-btn').onclick = async () => {
-            const enteredPass = document.getElementById('club-password-input').value.trim();
-            if (!enteredPass) {
-                showToast('Введите пароль', true);
-                return;
+            const nowIso = new Date().toISOString();
+            const { data, error } = await db
+            .from('club_members')
+            .select('id, expires_at')
+            .eq('password', enteredPass)
+            .gt('expires_at', nowIso)
+            .maybeSingle();
             }
 
             const activateBtn = document.getElementById('club-activate-btn');
