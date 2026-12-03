@@ -863,7 +863,7 @@
                 alert('Неверный пароль!');
             }
         };
-            function initSavedSession() {
+        function initSavedSession() {
             try {
                 const savedRole = localStorage.getItem('ft_role');
                 if (savedRole === 'admin') startApp(true);
@@ -873,6 +873,7 @@
             }
         }
         initSavedSession();
+
 });
 
                 // --- КЛУБ ---
