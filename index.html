@@ -234,7 +234,7 @@
             <p style="font-size:13px; color:#ffaa00; font-weight:bold;">Стоимость: 500 ₽/мес</p>
             <input type="password" id="club-password-input" placeholder="Введи пароль доступа">
             <button id="club-activate-btn">Активировать</button>
-            <button class="btn-pay" id="btn-pay">Оплатить 500 ₽ (ЮKassa)</button>
+            <button class="btn-pay" id="btn-pay">Оплатить 500 ₽</button>
             <button id="club-close-btn" style="background:#444; margin-top:5px;">Закрыть</button>
         </div>
     </div>
@@ -258,7 +258,7 @@
         const TEAM_PASSWORD = "fasttravel2026";
         const CLUB_PASSWORD = "club2026";
 
-        var isPremiumUser = false;
+        var isPremiumUser = localStorage.getItem('ft_premium') === 'true';
         var isAdmin = false;
         var routingControl = null;
         var routePoints = [];
@@ -807,6 +807,7 @@
 
         async function startApp(adminMode) {
             isAdmin = adminMode;
+            localStorage.setItem('ft_role', adminMode ? 'admin' : 'user');
             document.getElementById('login-screen').style.display = 'none';
             document.getElementById('menu-btn').style.display = 'block';
             document.getElementById('bottom-right-controls').style.display = 'flex';
@@ -834,6 +835,11 @@
                 alert('Неверный пароль!');
             }
         };
+        window.addEventListener('DOMContentLoaded', () => {
+    const savedRole = localStorage.getItem('ft_role');
+    if (savedRole === 'admin') startApp(true);
+    else if (savedRole === 'user') startApp(false);
+});
 
                 // --- КЛУБ ---
         document.getElementById('club-btn').onclick = () => document.getElementById('club-modal').style.display = 'flex';
