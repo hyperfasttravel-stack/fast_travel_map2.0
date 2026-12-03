@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
-    <link rel="stylesheet" href="https://unpkg.com">
+    <link rel="stylesheet" href="https://jsdelivr.net">
 
     <style>
         body, html { margin: 0; padding: 0; height: 100%; background-color: #1a1a1a; font-family: Arial, sans-serif; overflow: hidden; }
@@ -251,16 +251,15 @@
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script type="module">
-        import PhotoSwipeLightbox from 'https://unpkg.com';
-        
-        window.pswpLightbox = new PhotoSwipeLightbox({
-            gallery: '.popup-gallery',
-            children: 'a',
-            pswpModule: () => import('https://unpkg.com'),
-            showHideAnimationType: 'fade',
-            closeOnVerticalDrag: true
-        });
+        import PhotoSwipeLightbox from 'https://jsdelivr.net';
 
+window.pswpLightbox = new PhotoSwipeLightbox({
+    gallery: '.popup-gallery',
+    children: 'a',
+    pswpModule: () => import('https://jsdelivr.net'),
+    showHideAnimationType: 'fade',
+    closeOnVerticalDrag: true
+});
         let pswpHistoryPushed = false;
 
         window.pswpLightbox.on('afterInit', () => {
@@ -781,11 +780,12 @@
                         marker.locId = loc.id;
                         marker.originalIcon = loc.is_premium ? premiumIcon : customIcon;
                         marker.setIcon(activeIcon);
-                                                var targetCluster = Object.values(clusters).find(c => c.hasLayer(marker));
+                        var targetCluster = Object.values(clusters).find(c => c.hasLayer(marker));
                         if (targetCluster) {
                             targetCluster.zoomToShowLayer(marker, () => marker.openPopup());
                         } else {
                             marker.openPopup();
+                        }
                     }
 
                     if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
@@ -925,7 +925,7 @@
             // 1. Проверка резервного общего пароля
             if (enteredPass === CLUB_PASSWORD) {
                 isPremiumUser = true;
-                sessionStorage.setItem('ft_premium', 'true');
+                localStorage.setItem('ft_premium', 'true');
                 showToast('Добро пожаловать в клуб!');
                 document.getElementById('club-modal').style.display = 'none';
                 activateBtn.disabled = false;
@@ -948,7 +948,7 @@
 
             if (!error && data) {
                 isPremiumUser = true;
-                sessionStorage.setItem('ft_premium', 'true');
+                localStorage.setItem('ft_premium', 'true');
                 showToast('Доступ в Клуб активирован!');
                 document.getElementById('club-modal').style.display = 'none';
                 loadData();
