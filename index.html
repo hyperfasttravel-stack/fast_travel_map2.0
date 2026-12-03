@@ -338,38 +338,6 @@
             visibility: visible !important;
         }
 
-        /* === ФИКС ОПИСАНИЯ И ШТОРКИ НА ТЕЛЕФОНЕ === */
-        @media (max-width: 768px) {
-            .leaflet-popup-content-wrapper {
-                max-height: 82vh !important;
-                overflow: hidden !important;
-            }
-            .leaflet-popup-content {
-                width: 100vw !important;
-                min-width: 100vw !important;
-                max-width: 100vw !important;
-                box-sizing: border-box !important;
-            }
-            .popup-content {
-                width: 100% !important;
-                max-height: 78vh !important;
-                overflow-y: auto !important;
-                box-sizing: border-box !important;
-                padding: 16px 18px 32px 18px !important;
-                -webkit-overflow-scrolling: touch;
-            }
-            .point-desc-box {
-                display: block !important;
-                width: 100% !important;
-                box-sizing: border-box !important;
-                color: #ffffff !important;
-                font-size: 14px !important;
-            }
-            .popup-content img {
-                max-height: 150px !important;
-            }
-        }
-
         /* === ЭФФЕКТ РАСХОДЯЩЕГОСЯ КОЛЬЦА ВОДЫ (RIPPLE) === */
         .tap-ripple {
             position: fixed;
@@ -908,7 +876,7 @@
                 var marker = L.marker([loc.lat, loc.lng], { 
                     icon: loc.is_premium ? premiumIcon : customIcon,
                     riseOnHover: true
-                }).bindPopup(popupContent, { autoPanPaddingTopLeft:, autoPanPaddingBottomRight: [16, 80] });
+                }).bindPopup(popupContent, { autoPanPadding: L.point(16, 75) });
 
                 // Сброс активного маркера при клике на карту или другой маркер
                 
