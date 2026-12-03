@@ -208,42 +208,72 @@
             -webkit-backdrop-filter: blur(12px);
         }
 
-        /* === МОБИЛЬНАЯ КАРТОЧКА ТОЧКИ (НАДЁЖНЫЙ ВАРИАНТ ДЛЯ IPHONE И ANDROID) === */
+        /* === ИДЕАЛЬНАЯ МОБИЛЬНАЯ КАРТОЧКА ТОЧКИ === */
         @media (max-width: 768px) {
+            .leaflet-popup {
+                z-index: 4000 !important;
+            }
             .leaflet-popup-content-wrapper {
-                width: 88vw !important;
-                max-width: 88vw !important;
+                width: calc(100vw - 32px) !important;
+                max-width: calc(100vw - 32px) !important;
                 border-radius: 16px !important;
                 border: 1.5px solid #00d4ff !important;
-                background-color: rgba(22, 22, 26, 0.96) !important;
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9) !important;
+                background-color: rgba(20, 20, 24, 0.97) !important;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.92) !important;
+                overflow: hidden !important;
             }
             .leaflet-popup-content {
-                width: 88vw !important;
-                max-width: 88vw !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 margin: 0 !important;
+                padding: 0 !important;
                 box-sizing: border-box !important;
             }
             .popup-content {
                 width: 100% !important;
-                max-height: 58vh !important;
+                max-width: 100% !important;
+                max-height: 56vh !important;
                 overflow-y: auto !important;
+                overflow-x: hidden !important;
                 box-sizing: border-box !important;
-                padding: 16px 16px 20px 16px !important;
+                padding: 16px 14px 18px 14px !important;
                 font-size: 14px !important;
                 -webkit-overflow-scrolling: touch;
+            }
+            .popup-content b {
+                padding-right: 28px !important;
+                word-wrap: break-word !important;
             }
             .point-desc-box {
                 display: block !important;
                 width: 100% !important;
+                max-width: 100% !important;
                 box-sizing: border-box !important;
                 color: #ffffff !important;
-                font-size: 14px !important;
+                font-size: 13.5px !important;
+                line-height: 1.45 !important;
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
             }
             .popup-content img {
-                max-height: 150px !important;
+                max-height: 145px !important;
+                width: 100% !important;
+            }
+            .leaflet-popup-close-button {
+                top: 10px !important;
+                right: 10px !important;
+                width: 28px !important;
+                height: 28px !important;
+                font-size: 20px !important;
+                color: #ccc !important;
+                background: rgba(255, 255, 255, 0.1) !important;
+                border-radius: 50% !important;
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
             }
             .action-btn {
+                width: 100% !important;
                 padding: 11px !important;
                 font-size: 14px !important;
                 border-radius: 10px !important;
@@ -878,7 +908,7 @@
                 var marker = L.marker([loc.lat, loc.lng], { 
                     icon: loc.is_premium ? premiumIcon : customIcon,
                     riseOnHover: true
-                }).bindPopup(popupContent, { autoPanPadding: [20, 20] });
+                }).bindPopup(popupContent, { autoPanPaddingTopLeft:, autoPanPaddingBottomRight: [16, 80] });
 
                 // Сброс активного маркера при клике на карту или другой маркер
                 
