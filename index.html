@@ -362,6 +362,54 @@
             0% { transform: scale(0.3); opacity: 1; }
             100% { transform: scale(3.5); opacity: 0; }
         }
+        /* === ЕДИНЫЙ НЕОНОВЫЙ СТИЛЬ ДЛЯ МЕНЮ, ПОЛОС И КРЕСТИКА === */
+        #search-input {
+            border: 1px solid rgba(0, 212, 255, 0.55) !important;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2) !important;
+            border-radius: 8px !important;
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+        #search-input:focus {
+            outline: none !important;
+            border-color: #00d4ff !important;
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.55) !important;
+        }
+
+        .location-item {
+            border-bottom: 1px solid rgba(0, 212, 255, 0.28) !important;
+            box-shadow: 0 1px 0 rgba(0, 212, 255, 0.08);
+        }
+
+        /* Современный ровный крестик закрытия карточки с голубой подсветкой */
+        .leaflet-popup-close-button {
+            top: 12px !important;
+            right: 12px !important;
+            width: 30px !important;
+            height: 30px !important;
+            padding: 0 !important;
+            font-size: 0 !important;
+            color: transparent !important;
+            background: rgba(20, 24, 30, 0.9) !important;
+            border: 1.5px solid #00d4ff !important;
+            border-radius: 50% !important;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.45) !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+        }
+        .leaflet-popup-close-button::before {
+            content: '';
+            width: 14px;
+            height: 14px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%2300d4ff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        .leaflet-popup-close-button:active {
+            transform: scale(0.9) !important;
+        }        
     </style>
 
 </head>
@@ -928,7 +976,12 @@
             });
 
             // Сброс активного маркера при клике по карте
+                       // Сброс активного маркера и закрытие бокового меню при клике по карте
             map.on('click', () => {
+                const sb = document.getElementById('sidebar');
+                if (sb && sb.classList.contains('open')) {
+                    sb.classList.remove('open');
+                }
                 if (activeMarker) {
                     var prevId = activeMarker.locId;
                     if (prevId && markerStore[prevId]) {
@@ -1658,6 +1711,7 @@
         document.addEventListener('mousedown', (e) => {
             spawnWaterRipple(e.clientX, e.clientY);
         }, { passive: true });
+        
     </script>
 </body>
 </html>
