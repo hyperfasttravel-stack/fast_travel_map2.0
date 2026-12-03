@@ -268,13 +268,15 @@
         var map = L.map('map', { zoomControl: false }).setView([53.195873, 50.100193], 10);
         L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
-        const tileHost = 'https://tiles.stadiamaps.' + 'com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=9fc223d0-2456-4c9d-923d-08dc9822ebc1';
+        const tileHost = 'https://{s}.basemaps.cartocdn.' + 'com/dark_all/{z}/{x}/{y}.png';
         L.tileLayer(tileHost, {
             maxZoom: 20,
-            keepBuffer: 4,
+            subdomains: 'abcd',
+            keepBuffer: 6,
             updateWhenIdle: false,
             updateWhenZooming: false
         }).addTo(map);
+
 
 
 
@@ -602,12 +604,18 @@
                 var imgHtml = '';
                 if (loc.image_url && loc.image_url.trim() !== '') {
                     var urls = loc.image_url.split(',').map(s => s.trim()).filter(s => s);
-                    imgHtml = `<div class="popup-gallery">`;
-                    urls.forEach((url, idx) => { 
-                        imgHtml += `<a href="javascript:void(0)" onclick="openLightbox(${loc.id}, ${idx})"><img src="${url}" loading="lazy" onerror="this.style.display='none'"></a>`; 
-                    });
-                    imgHtml += `</div>`;
+                    if (urls.length > 0) {
+                        var moreBadge = urls.length > 1 
+                            ? `<div style="position:absolute; bottom:6px; right:6px; background:rgba(0,0,0,0.75); color:#00d4ff; padding:3px 8px; border-radius:6px; font-size:12px; font-weight:bold; border:1px solid #00d4ff;">📷 Ещё +${urls.length - 1} фото</div>` 
+                            : '';
+                        imgHtml = `
+                            <div style="position:relative; margin-top:10px; border-radius:8px; overflow:hidden; cursor:pointer; aspect-ratio:16/9; background:#1a1a1a;" onclick="openLightbox(${loc.id}, 0)">
+                                <img src="${urls[0]}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.parentNode.style.display='none'">
+                                ${moreBadge}
+                            </div>`;
+                    }
                 }
+
 
                 var adminHtml = '';
                 if (isAdmin) {
@@ -1307,6 +1315,10 @@
             document.getElementById('lb-counter').innerText = `${lbIndex + 1} / ${lbPhotos.length}`;
             document.getElementById('lb-prev').style.display = lbPhotos.length > 1 ? 'block' : 'none';
             document.getElementById('lb-next').style.display = lbPhotos.length > 1 ? 'block' : 'none';
+            if (lbPhotos.length > 1) {
+                const nextPreload = new Image();
+                nextPreload.src = lbPhotos[(lbIndex + 1) % lbPhotos.length];
+            }
         }
 
         function closeLightbox(fromPopState = false) {
