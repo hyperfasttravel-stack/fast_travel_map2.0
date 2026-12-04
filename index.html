@@ -621,6 +621,16 @@
             font-weight: bold;
             margin-left: 4px;
         }
+                /* === ВОЗВРАТ ПУЛЬСИРУЮЩЕГО НЕОНА НА ВСЕ КНОПКИ === */
+        @keyframes cyanPulseStrong {
+            0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.75), 0 0 12px rgba(0, 212, 255, 0.45); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 212, 255, 0), 0 0 22px rgba(0, 212, 255, 0.85); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0), 0 0 12px rgba(0, 212, 255, 0.45); }
+        }
+        #locate-btn, #role-switch-btn, #add-point-btn, #menu-btn, .leaflet-control-layers {
+            border: 1.5px solid #00d4ff !important;
+            animation: cyanPulseStrong 2.6s infinite !important;
+        }
     </style>
 
 </head>
@@ -867,6 +877,34 @@
                    </div>`,
             iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
         });
+                function getRatedMarkerIcon(isPrem, avgRating) {
+            if (!avgRating || isNaN(avgRating)) {
+                return isPrem ? premiumIcon : customIcon;
+            }
+            let glow = 'rgba(255,255,255,0.95)';
+            let fallbackBg = '#fff';
+            if (avgRating < 2.5) {
+                glow = 'rgba(255, 77, 77, 1)';      // Красный
+                fallbackBg = '#ff4d4d';
+            } else if (avgRating < 3.5) {
+                glow = 'rgba(255, 255, 255, 0.95)'; // Белый
+                fallbackBg = '#ffffff';
+            } else if (avgRating < 4.3) {
+                glow = 'rgba(0, 230, 118, 1)';      // Зелёный
+                fallbackBg = '#00e676';
+            } else {
+                glow = 'rgba(255, 215, 0, 1)';      // Золотой
+                fallbackBg = '#ffd700';
+            }
+            const innerGlow = isPrem ? 'rgba(180,0,255,0.95)' : '#fff';
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px ${innerGlow}) drop-shadow(0 0 15px ${glow});">
+                        <img src="logo.png" style="width:60px;height:60px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:32px;height:32px;background:${fallbackBg};border-radius:50%;border:3px solid #00d4ff;\'></div>';" />
+                       </div>`,
+                iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
+            });
+        }
 
         function showToast(msg, isError = false) {
             var t = document.getElementById('toast');
@@ -1268,10 +1306,20 @@
         };
 
         async function loadData() {
-            const { data, error } = await db
-                .from('locations')
-                .select('id, name, description, lat, lng, layer, is_premium, image_url, geometry_type, video_url, is_approved');   
+            const [{ data, error }, { data: revData }] = await Promise.all([
+                db.from('locations').select('id, name, description, lat, lng, layer, is_premium, image_url, geometry_type, video_url, is_approved'),
+                db.from('point_reviews').select('location_id, rating').not('rating', 'is', null)
+            ]);
             if (error) { showToast('Ошибка БД', true); return; }
+
+            const ratingMap = {};
+            if (revData) {
+                revData.forEach(r => {
+                    if (!ratingMap[r.location_id]) ratingMap[r.location_id] = { sum: 0, cnt: 0 };
+                    ratingMap[r.location_id].sum += r.rating;
+                    ratingMap[r.location_id].cnt += 1;
+                });
+            }
 
             Object.values(clusters).forEach(c => c.clearLayers());
             markerStore = {};
@@ -1372,10 +1420,15 @@
                     </div>
                 `;
 
+                const rInfo = ratingMap[loc.id];
+                const initialAvg = rInfo ? (rInfo.sum / rInfo.cnt) : null;
+                const baseMarkerIcon = getRatedMarkerIcon(loc.is_premium, initialAvg);
+
                 var marker = L.marker([loc.lat, loc.lng], { 
-                    icon: loc.is_premium ? premiumIcon : customIcon,
+                    icon: baseMarkerIcon,
                     riseOnHover: true
                 }).bindPopup(popupContent, { autoPanPadding: L.point(16, 75) });
+                marker.originalIcon = baseMarkerIcon;
 
                 // Сброс активного маркера при клике на карту или другой маркер
                 
@@ -1390,7 +1443,7 @@
                     }
                     activeMarker = marker;
                     marker.locId = loc.id;
-                    marker.originalIcon = loc.is_premium ? premiumIcon : customIcon;
+                    if (!marker.originalIcon) marker.originalIcon = loc.is_premium ? premiumIcon : customIcon;
                     marker.setIcon(activeIcon);
                 });
 
@@ -2318,18 +2371,28 @@
                 }
             }
 
-            // Цветовая подсветка рамки карточки по среднему рейтингу отзывов
+            // Цветовая подсветка рамки карточки и иконки человечка по среднему рейтингу
             const popupWrap = document.querySelector('.leaflet-popup-content-wrapper');
-            if (popupWrap && ratings.length > 0) {
-                const numAvg = parseFloat(avg);
-                let borderCol = 'rgba(0, 212, 255, 0.7)';
+            const numAvg = ratings.length > 0 ? parseFloat(avg) : null;
+            let borderCol = 'rgba(0, 212, 255, 0.7)';
+            if (numAvg !== null) {
                 if (numAvg < 2.5) borderCol = '#ff4d4d';       // Красный — ехать не стоит
                 else if (numAvg < 3.5) borderCol = '#ffffff';  // Белый — средне
                 else if (numAvg < 4.3) borderCol = '#00e676';  // Зелёный — хорошо
                 else borderCol = '#ffd700';                    // Золотой — топ-место
+            }
 
+            if (popupWrap) {
                 popupWrap.style.setProperty('border-color', borderCol, 'important');
                 popupWrap.style.setProperty('box-shadow', `0 8px 32px rgba(0,0,0,0.8), inset 0 0 18px ${borderCol}44`, 'important');
+            }
+
+            const locObj = allLocations.find(l => l.id === locId);
+            const mObj = markerStore[locId];
+            if (locObj && mObj) {
+                const updatedIcon = getRatedMarkerIcon(locObj.is_premium, numAvg);
+                mObj.originalIcon = updatedIcon;
+                if (activeMarker !== mObj) mObj.setIcon(updatedIcon);
             }
 
          const savedName = localStorage.getItem('ft_user_name');
