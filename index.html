@@ -1260,9 +1260,9 @@
                         <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">🗺 Открыть в Яндекс Картах</a>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
                         ${(!isPremiumUser && !isAdmin) ? `
-                            <div style="margin-top:10px; padding:10px; border-radius:8px; background:rgba(180, 0, 255, 0.14); border:1px solid rgba(180, 0, 255, 0.65); text-align:center;">
-                                <div style="font-size:12px; color:#e5b3ff; line-height:1.4; margin-bottom:6px;">🔒 Секретные локации без толп, подробные разборы проезда и закрытый чат — в <b>Клубе</b></div>
-                                <button class="action-btn premium-btn" style="margin-top:0;" onclick="map.closePopup(); document.getElementById('club-modal').style.display='flex';">⭐ Узнать про Клуб</button>
+                            <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(180, 0, 255, 0.14); border:1px solid rgba(180, 0, 255, 0.65); text-align:center;">
+                                <div style="font-size:12px; color:#e5b3ff; line-height:1.35; margin-bottom:6px;">🔒 Секретные точки, разборы проезда и закрытый чат — в <span style="color:#00d4ff; font-weight:bold;">Клубе</span></div>
+                                <button class="action-btn premium-btn" style="margin-top:0; padding:7px;" onclick="map.closePopup(); document.getElementById('club-modal').style.display='flex';">⭐ Узнать про Клуб</button>
                             </div>
                         ` : ''}
                         ${adminHtml}
