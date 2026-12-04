@@ -457,6 +457,95 @@
             border-color: rgba(180, 0, 255, 0.8) !important;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(180, 0, 255, 0.22) !important;
         }
+                /* === ПАНЕЛЬ ЖИВОГО НАВИГАТОРА === */
+        #nav-panel {
+            position: fixed;
+            bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100vw - 30px);
+            max-width: 390px;
+            background: rgba(12, 16, 22, 0.55);
+            backdrop-filter: blur(16px) saturate(150%);
+            -webkit-backdrop-filter: blur(16px) saturate(150%);
+            border: 1.5px solid #00d4ff;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 212, 255, 0.35);
+            padding: 12px 14px;
+            z-index: 3200;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            box-sizing: border-box;
+        }
+        .nav-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-modes {
+            display: flex;
+            background: rgba(0, 0, 0, 0.45);
+            border-radius: 10px;
+            padding: 3px;
+            border: 1px solid rgba(0, 212, 255, 0.35);
+        }
+        .nav-mode-btn {
+            background: transparent;
+            color: #aaa;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .nav-mode-btn.active {
+            background: #00d4ff;
+            color: #10141a;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
+        }
+        .nav-info {
+            font-size: 15px;
+            font-weight: bold;
+            color: #ffffff;
+            text-align: center;
+            letter-spacing: 0.3px;
+        }
+        .nav-info span {
+            color: #00d4ff;
+        }
+        .nav-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .nav-icon-btn {
+            background: rgba(0, 212, 255, 0.15);
+            color: #00d4ff;
+            border: 1px solid #00d4ff;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .nav-close-btn {
+            background: rgba(255, 77, 77, 0.2);
+            color: #ff6b6b;
+            border: 1px solid #ff4d4d;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-yandex {
+            background: rgba(255, 204, 0, 0.15) !important;
+            color: #ffd633 !important;
+            border: 1px solid rgba(255, 204, 0, 0.65) !important;
+        }
     </style>
 
 </head>
@@ -579,6 +668,19 @@
         <button id="lb-prev" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:rgba(0,0,0,0.5); color:#fff; border:none; font-size:30px; padding:10px 14px; border-radius:8px; cursor:pointer;">‹</button>
         <img id="lb-img" src="" style="max-width:96%; max-height:85vh; object-fit:contain; border-radius:6px; user-select:none;">
         <button id="lb-next" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:rgba(0,0,0,0.5); color:#fff; border:none; font-size:30px; padding:10px 14px; border-radius:8px; cursor:pointer;">›</button>
+    </div>
+        <div id="nav-panel">
+        <div class="nav-top-row">
+            <div class="nav-modes">
+                <button class="nav-mode-btn active" id="nav-mode-car">🚗 Авто</button>
+                <button class="nav-mode-btn" id="nav-mode-foot">🚶 Пешком</button>
+            </div>
+            <div class="nav-actions">
+                <button class="nav-icon-btn" id="nav-recenter-btn" style="display:none;" title="Вернуть камеру на меня">🎯 Я</button>
+                <button class="nav-close-btn" id="nav-stop-btn" title="Завершить маршрут">✖</button>
+            </div>
+        </div>
+        <div class="nav-info" id="nav-stats">Расчёт маршрута...</div>
     </div>
     <div id="toast"></div>
 
@@ -868,30 +970,180 @@
             }
         }
 
-        function addToRoute(lat, lng) {
-            routePoints.push(L.latLng(lat, lng));
+        var navMode = 'car'; // 'car' или 'foot'
+        var navWatchId = null;
+        var navFollowUser = true;
+        var navWakeLock = null;
+        var lastRerouteTime = 0;
+
+        async function enableScreenWakeLock() {
+            try {
+                if ('wakeLock' in navigator && !navWakeLock) {
+                    navWakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (e) {}
+        }
+
+        function formatNavStats(distMeters, timeSec) {
+            const distStr = distMeters >= 1000 
+                ? (distMeters / 1000).toFixed(1) + ' км' 
+                : Math.round(distMeters) + ' м';
+            const totalMin = Math.max(1, Math.round(timeSec / 60));
+            const timeStr = totalMin >= 60 
+                ? `${Math.floor(totalMin / 60)} ч ${totalMin % 60} мин` 
+                : `${totalMin} мин`;
+            document.getElementById('nav-stats').innerHTML = `🏁 Осталось: <span>${distStr}</span> &nbsp;•&nbsp; ⏱ <span>~${timeStr}</span>`;
+        }
+
+        function buildNeonRoute(userLatLng, fitBounds = false) {
+            if (routePoints.length === 0) return;
             if (routingControl) map.removeControl(routingControl);
-            
-            navigator.geolocation.getCurrentPosition(function(position) {
-                var waypoints = [L.latLng(position.coords.latitude, position.coords.longitude)].concat(routePoints);
-                routingControl = L.Routing.control({
-                    waypoints: waypoints,
-                    router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
-                    lineOptions: { styles: [{color: '#00d4ff', weight: 5, opacity: 0.8}] },
-                    show: false,
-                    addWaypoints: false,
-                    routeWhileDragging: false,
-                    fitSelectedRoutes: true
-                }).addTo(map);
-                
-                document.getElementById('clear-route-btn').style.display = 'block';
-                showToast('Точка добавлена в маршрут!');
-            }, function() {
-                showToast('Включите геолокацию на устройстве', true);
+
+            const serviceUrl = navMode === 'foot'
+                ? 'https://routing.openstreetmap.' + 'de/routed-foot/route/v1'
+                : 'https://routing.openstreetmap.' + 'de/routed-car/route/v1';
+
+            const waypoints = [userLatLng].concat(routePoints);
+
+            routingControl = L.Routing.control({
+                waypoints: waypoints,
+                router: L.Routing.osrmv1({ serviceUrl: serviceUrl, profile: navMode === 'foot' ? 'foot' : 'car' }),
+                lineOptions: {
+                    styles: [
+                        { color: '#00d4ff', weight: 14, opacity: 0.25 },
+                        { color: '#00d4ff', weight: 7, opacity: 0.55 },
+                        { color: '#ffffff', weight: 3, opacity: 0.95 }
+                    ]
+                },
+                createMarker: function() { return null; },
+                show: false,
+                addWaypoints: false,
+                routeWhileDragging: false,
+                fitSelectedRoutes: fitBounds
+            }).addTo(map);
+
+            routingControl.on('routesfound', function(e) {
+                if (e.routes && e.routes[0]) {
+                    const summary = e.routes[0].summary;
+                    formatNavStats(summary.totalDistance, summary.totalTime);
+                }
+            });
+
+            routingControl.on('routingerror', function() {
+                document.getElementById('nav-stats').innerHTML = '⚠️ Дорога не найдена — попробуйте Яндекс Карты';
             });
         }
 
-        document.getElementById('clear-route-btn').onclick = () => {
+        function startLiveNavigation(fitInitial = true) {
+            if (!navigator.geolocation) {
+                showToast('Геолокация не поддерживается', true);
+                return;
+            }
+            map.closePopup();
+            document.getElementById('nav-panel').style.display = 'flex';
+            document.getElementById('nav-stats').innerText = 'Определяю GPS...';
+            navFollowUser = true;
+            document.getElementById('nav-recenter-btn').style.display = 'none';
+            enableScreenWakeLock();
+
+            if (navWatchId !== null) navigator.geolocation.clearWatch(navWatchId);
+
+            let isFirstFix = true;
+            navWatchId = navigator.geolocation.watchPosition(
+                function(pos) {
+                    const userLatLng = L.latLng(pos.coords.latitude, pos.coords.longitude);
+
+                    if (userLocationMarker) {
+                        userLocationMarker.setLatLng(userLatLng);
+                    } else {
+                        userLocationMarker = L.circleMarker(userLatLng, {
+                            radius: 9,
+                            fillColor: '#00d4ff',
+                            color: '#ffffff',
+                            weight: 3,
+                            opacity: 1,
+                            fillOpacity: 1
+                        }).addTo(map);
+                    }
+
+                    if (navFollowUser) {
+                        map.setView(userLatLng, isFirstFix ? 15 : map.getZoom(), { animate: true });
+                    }
+
+                    const now = Date.now();
+                    if (isFirstFix || now - lastRerouteTime > 7000) {
+                        lastRerouteTime = now;
+                        buildNeonRoute(userLatLng, isFirstFix && fitInitial);
+                    }
+                    isFirstFix = false;
+                },
+                function() {
+                    showToast('Включите геолокацию (GPS) на устройстве', true);
+                    stopLiveNavigation();
+                },
+                { enableHighAccuracy: true, maximumAge: 3000, timeout: 12000 }
+            );
+        }
+
+        function stopLiveNavigation() {
+            if (navWatchId !== null) {
+                navigator.geolocation.clearWatch(navWatchId);
+                navWatchId = null;
+            }
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+            if (navWakeLock) {
+                try { navWakeLock.release(); } catch (e) {}
+                navWakeLock = null;
+            }
+            routePoints = [];
+            document.getElementById('nav-panel').style.display = 'none';
+            document.getElementById('clear-route-btn').style.display = 'none';
+        }
+
+        function addToRoute(lat, lng) {
+            routePoints.push(L.latLng(lat, lng));
+            startLiveNavigation(true);
+            showToast(routePoints.length > 1 ? 'Точка добавлена в маршрут!' : 'Навигатор запущен!');
+        }
+
+        map.on('dragstart', () => {
+            if (navWatchId !== null) {
+                navFollowUser = false;
+                document.getElementById('nav-recenter-btn').style.display = 'inline-block';
+            }
+        });
+
+        document.getElementById('nav-recenter-btn').onclick = () => {
+            navFollowUser = true;
+            document.getElementById('nav-recenter-btn').style.display = 'none';
+            if (userLocationMarker) map.setView(userLocationMarker.getLatLng(), 16, { animate: true });
+        };
+
+        document.getElementById('nav-mode-car').onclick = () => {
+            navMode = 'car';
+            document.getElementById('nav-mode-car').classList.add('active');
+            document.getElementById('nav-mode-foot').classList.remove('active');
+            document.getElementById('nav-stats').innerText = 'Пересчёт для авто...';
+            lastRerouteTime = 0;
+            if (userLocationMarker) buildNeonRoute(userLocationMarker.getLatLng(), false);
+        };
+
+        document.getElementById('nav-mode-foot').onclick = () => {
+            navMode = 'foot';
+            document.getElementById('nav-mode-foot').classList.add('active');
+            document.getElementById('nav-mode-car').classList.remove('active');
+            document.getElementById('nav-stats').innerText = 'Пересчёт для пешехода...';
+            lastRerouteTime = 0;
+            if (userLocationMarker) buildNeonRoute(userLocationMarker.getLatLng(), false);
+        };
+
+        document.getElementById('nav-stop-btn').onclick = () => {
+            stopLiveNavigation();
+            showToast('Маршрут завершён');
+        };
             if (routingControl) {
                 map.removeControl(routingControl);
                 routingControl = null;
@@ -961,7 +1213,8 @@
                         <div style="font-size:11px; color:#aaa; margin-bottom:4px;">Раздел: ${loc.layer || 'Другое'}</div>
                         ${descHtml}
                         ${imgHtml}
-                        <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🚗 Добавить в маршрут</button>
+                        <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🧭 Поехали (Навигатор)</button>
+                        <a class="action-btn btn-yandex" href="https://yandex.ru{loc.lat},${loc.lng}&rtt=auto" target="_blank">🗺 Открыть в Яндекс Картах</a>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
                         ${adminHtml}
                     </div>
