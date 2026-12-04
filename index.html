@@ -1355,6 +1355,7 @@
             var sel = document.getElementById(`move-select-${id}`);
             if (!sel) return;
             var newLayer = sel.value;
+            if (!confirm(`Перенести точку в раздел «${newLayer}» (сделав её обычной)?`)) return;
 
             const { error } = await db.from('locations').update({ layer: newLayer, is_premium: false }).eq('id', id);
             if (error) {
@@ -1889,6 +1890,8 @@
 
         window.togglePremium = async (id, currentStatus) => {
             if (!isAdmin) return;
+            const actionText = currentStatus ? 'Убрать точку из закрытого Клуба в общий доступ?' : 'Перенести точку в закрытый раздел ⭐ Клуб?';
+            if (!confirm(actionText)) return;
             const { error } = await db.from('locations').update({ is_premium: !currentStatus }).eq('id', id);
             if (error) showToast('Ошибка: ' + error.message, true);
             else { showToast('Статус изменён'); map.closePopup(); loadData(); }
@@ -1917,6 +1920,15 @@
             var isPrem = isAdmin ? (document.getElementById('form-type').value === 'true') : true;
 
             if (!name || newLat === 0) { showToast('Введи название и кликни по карте!', true); return; }
+
+            const cleanName = name.trim().toLowerCase();
+            const isDuplicate = allLocations.some(loc => 
+                (loc.name && loc.name.trim().toLowerCase() === cleanName) ||
+                (Math.abs(loc.lat - newLat) < 0.0003 && Math.abs(loc.lng - newLng) < 0.0003)
+            );
+            if (isDuplicate) {
+                if (!confirm('⚠️ Похожая точка (с таким названием или координатами рядом) уже есть на карте! Всё равно добавить дубль?')) return;
+            }
 
             var saveBtn = document.getElementById('form-save');
             saveBtn.disabled = true;
