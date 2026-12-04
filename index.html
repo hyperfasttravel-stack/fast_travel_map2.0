@@ -2348,7 +2348,8 @@
          listEl.innerHTML = comments.map(c => {
              const badge = c.is_club ? `<span class="club-badge-mini">⭐ Клуб</span>` : '';
              const stars = c.rating ? `<span style="color:#ffca28; margin-left:6px;">${'★'.repeat(c.rating)}</span>` : '';
-             const delBtn = isAdmin ? `<span onclick="deleteReview(${c.id}, ${locId})" style="float:right; color:#ff4d4d; cursor:pointer; font-weight:bold;" title="Удалить">✖</span>` : '';
+             const canDelete = isAdmin || (c.visitor_id && c.visitor_id === vid);
+             const delBtn = canDelete ? `<span onclick="deleteReview(${c.id}, ${locId})" style="float:right; color:#ff4d4d; cursor:pointer; font-weight:bold; padding:2px 6px;" title="Удалить свой отзыв">✖</span>` : '';
              const imgTag = c.photo_url ? `<img src="${c.photo_url}" onclick="window.open('${c.photo_url}', '_blank')" style="width:100%; max-height:110px; object-fit:cover; border-radius:6px; margin-top:5px; cursor:pointer;">` : '';
              return `
                  <div class="review-item ${c.is_club ? 'club-review' : ''}">
@@ -2422,9 +2423,13 @@
      };
 
      window.deleteReview = async (revId, locId) => {
-         if (!isAdmin) return;
          if (!confirm('Удалить этот отзыв?')) return;
-         await db.from('point_reviews').delete().eq('id', revId);
+         const vid = getVisitorId();
+         let query = db.from('point_reviews').delete().eq('id', revId);
+         if (!isAdmin) {
+             query = query.eq('visitor_id', vid);
+         }
+         await query;
          showToast('Отзыв удалён');
          loadPointReviews(locId);
      };
