@@ -546,6 +546,76 @@
             color: #ffd633 !important;
             border: 1px solid rgba(255, 204, 0, 0.65) !important;
         }
+                /* === ОТЗЫВЫ, ОЦЕНКИ И "Я ЗДЕСЬ БЫЛ" === */
+        .social-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 212, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.35);
+            border-radius: 8px;
+            padding: 6px 10px;
+            margin: 6px 0 8px 0;
+            font-size: 12px;
+        }
+        .visit-btn {
+            background: rgba(0, 200, 83, 0.18);
+            color: #69f0ae;
+            border: 1px solid #00c853;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .visit-btn.visited {
+            background: #00c853;
+            color: #10141a;
+        }
+        .reviews-box {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(0, 212, 255, 0.3);
+        }
+        .star-picker {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 6px;
+            align-items: center;
+        }
+        .star-btn {
+            background: transparent;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0 2px;
+            color: #555;
+        }
+        .star-btn.active {
+            color: #ffca28;
+            text-shadow: 0 0 8px rgba(255, 202, 40, 0.7);
+        }
+        .review-item {
+            background: rgba(0, 0, 0, 0.4);
+            border-left: 2.5px solid #00d4ff;
+            padding: 6px 8px;
+            border-radius: 6px;
+            margin-top: 6px;
+            font-size: 12px;
+        }
+        .review-item.club-review {
+            border-left-color: #b400ff;
+            background: rgba(180, 0, 255, 0.12);
+        }
+        .club-badge-mini {
+            background: #b400ff;
+            color: #fff;
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-left: 4px;
+        }
     </style>
 
 </head>
@@ -1258,9 +1328,13 @@
                     : '';
 
                 var popupContent = `
-                    <div class="popup-content">
-                        <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b>
-                        <div style="font-size:11px; color:#aaa; margin-bottom:4px;">Раздел: ${loc.layer || 'Другое'}</div>
+                 <div class="popup-content">
+                     <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b>
+                     <div style="font-size:11px; color:#aaa; margin-bottom:4px;">Раздел: ${loc.layer || 'Другое'}</div>
+                     <div class="social-bar" id="social-bar-${loc.id}">
+                         <span>⭐ <b style="display:inline; font-size:12px; color:#ffca28;" id="rating-val-${loc.id}">—</b> &nbsp;|&nbsp; 👣 <span id="visit-cnt-${loc.id}">0</span></span>
+                         <button class="visit-btn" id="visit-btn-${loc.id}" onclick="markVisited(${loc.id})">👣 Я здесь был</button>
+                        </div>
                         ${descHtml}
                         ${imgHtml}
                         ${videoHtml}
@@ -1273,7 +1347,23 @@
                                 <button class="action-btn premium-btn" style="margin-top:0; padding:7px;" onclick="map.closePopup(); document.getElementById('club-modal').style.display='flex';">⭐ Узнать про Клуб</button>
                             </div>
                         ` : ''}
-                        ${adminHtml}
+                                             <div class="reviews-box" id="reviews-box-${loc.id}">
+                         <div style="font-size:12px; color:#00d4ff; font-weight:bold; margin-bottom:4px;">💬 Отзывы и состояние дороги</div>
+                         <div class="star-picker" id="stars-${loc.id}">
+                             <span style="font-size:11px; color:#aaa; margin-right:4px;">Оценка:</span>
+                             <button type="button" class="star-btn active" onclick="setReviewRating(${loc.id}, 1)">★</button>
+                             <button type="button" class="star-btn active" onclick="setReviewRating(${loc.id}, 2)">★</button>
+                             <button type="button" class="star-btn active" onclick="setReviewRating(${loc.id}, 3)">★</button>
+                             <button type="button" class="star-btn active" onclick="setReviewRating(${loc.id}, 4)">★</button>
+                             <button type="button" class="star-btn active" onclick="setReviewRating(${loc.id}, 5)">★</button>
+                         </div>
+                         <input type="text" id="rev-name-${loc.id}" placeholder="Твоё имя" style="width:100%; box-sizing:border-box; padding:6px; margin-bottom:5px; border-radius:6px; border:1px solid #444; background:#14181e; color:#fff; font-size:12px;">
+                         <textarea id="rev-text-${loc.id}" rows="2" maxlength="${(isPremiumUser || isAdmin) ? 600 : 200}" placeholder="${(isPremiumUser || isAdmin) ? 'Отзыв или состояние дороги (до 600 симв.)...' : 'Короткий отзыв (до 200 симв.)...'}" style="width:100%; box-sizing:border-box; padding:6px; margin-bottom:5px; border-radius:6px; border:1px solid #444; background:#14181e; color:#fff; font-size:12px;"></textarea>
+                         ${(isPremiumUser || isAdmin) ? `<input type="file" id="rev-photo-${loc.id}" accept="image/*" style="font-size:11px; color:#ccc; margin-bottom:5px; width:100%;">` : ''}
+                         <button class="action-btn" style="background:#00d4ff; color:#10141a; padding:6px;" onclick="submitReview(${loc.id})">Отправить отзыв</button>
+                         <div id="rev-list-${loc.id}" style="margin-top:6px;">Загрузка отзывов...</div>
+                     </div>
+                     ${adminHtml}
                     </div>
                 `;
 
@@ -1286,6 +1376,7 @@
                 
                  marker.on('click', () => {
                     trackEvent('point_view', loc.name);
+                    loadPointReviews(loc.id);
                     if (navigator.vibrate) navigator.vibrate(18);
                         if (activeMarker && activeMarker !== marker) {
                         var prevId = activeMarker.locId;
@@ -2191,7 +2282,135 @@
         document.addEventListener('mousedown', (e) => {
             spawnWaterRipple(e.clientX, e.clientY);
         }, { passive: true });
-        
+             var currentReviewRatings = {};
+
+     window.setReviewRating = (locId, val) => {
+         currentReviewRatings[locId] = val;
+         const wrap = document.getElementById(`stars-${locId}`);
+         if (!wrap) return;
+         wrap.querySelectorAll('.star-btn').forEach((btn, idx) => {
+             btn.classList.toggle('active', idx < val);
+         });
+     };
+
+     window.loadPointReviews = async (locId) => {
+         const { data, error } = await db
+             .from('point_reviews')
+             .select('*')
+             .eq('location_id', locId)
+             .order('created_at', { ascending: false });
+
+         if (error || !data) return;
+
+         const vid = getVisitorId();
+         const ratings = data.filter(r => r.rating);
+         const avg = ratings.length ? (ratings.reduce((s, r) => s + r.rating, 0) / ratings.length).toFixed(1) : '—';
+         const visits = data.filter(r => r.visited).length;
+         const iVisited = data.some(r => r.visitor_id === vid && r.visited);
+
+         const rEl = document.getElementById(`rating-val-${locId}`);
+         const vEl = document.getElementById(`visit-cnt-${locId}`);
+         const vBtn = document.getElementById(`visit-btn-${locId}`);
+         if (rEl) rEl.innerText = ratings.length ? `${avg} (${ratings.length})` : 'Нет оценок';
+         if (vEl) vEl.innerText = visits;
+         if (vBtn && iVisited) {
+             vBtn.classList.add('visited');
+             vBtn.innerText = '✅ Вы были здесь';
+         }
+
+         const savedName = localStorage.getItem('ft_user_name');
+         const nameInp = document.getElementById(`rev-name-${locId}`);
+         if (savedName && nameInp && !nameInp.value) nameInp.value = savedName;
+
+         const listEl = document.getElementById(`rev-list-${locId}`);
+         if (!listEl) return;
+
+         const comments = data.filter(r => (r.comment && r.comment.trim() !== '') || r.photo_url);
+         if (comments.length === 0) {
+             listEl.innerHTML = '<div style="font-size:11px; color:#888;">Пока нет комментариев — будь первым!</div>';
+             return;
+         }
+
+         listEl.innerHTML = comments.map(c => {
+             const badge = c.is_club ? `<span class="club-badge-mini">⭐ Клуб</span>` : '';
+             const stars = c.rating ? `<span style="color:#ffca28; margin-left:6px;">${'★'.repeat(c.rating)}</span>` : '';
+             const delBtn = isAdmin ? `<span onclick="deleteReview(${c.id}, ${locId})" style="float:right; color:#ff4d4d; cursor:pointer; font-weight:bold;" title="Удалить">✖</span>` : '';
+             const imgTag = c.photo_url ? `<img src="${c.photo_url}" onclick="window.open('${c.photo_url}', '_blank')" style="width:100%; max-height:110px; object-fit:cover; border-radius:6px; margin-top:5px; cursor:pointer;">` : '';
+             return `
+                 <div class="review-item ${c.is_club ? 'club-review' : ''}">
+                     ${delBtn}
+                     <div style="font-weight:bold; color:#00d4ff; margin-bottom:2px;">${c.author_name || 'Путешественник'}${badge}${stars}</div>
+                     <div style="color:#e6e6e6; white-space:pre-line;">${c.comment || ''}</div>
+                     ${imgTag}
+                 </div>
+             `;
+         }).join('');
+     };
+
+     window.markVisited = async (locId) => {
+         const vid = getVisitorId();
+         const { data } = await db.from('point_reviews').select('id').eq('location_id', locId).eq('visitor_id', vid).eq('visited', true);
+         if (data && data.length > 0) {
+             showToast('Вы уже отметили посещение этой точки!');
+             return;
+         }
+         await db.from('point_reviews').insert([{
+             location_id: locId,
+             visitor_id: vid,
+             visited: true,
+             is_club: isPremiumUser || isAdmin
+         }]);
+         showToast('Отметка «Я здесь был» добавлена!');
+         loadPointReviews(locId);
+     };
+
+     window.submitReview = async (locId) => {
+         const vid = getVisitorId();
+         const nameVal = (document.getElementById(`rev-name-${locId}`).value || '').trim() || 'Путешественник';
+         const textVal = (document.getElementById(`rev-text-${locId}`).value || '').trim();
+         const ratingVal = currentReviewRatings[locId] || 5;
+         const photoInp = document.getElementById(`rev-photo-${locId}`);
+
+         if (!textVal && (!photoInp || !photoInp.files || photoInp.files.length === 0)) {
+             showToast('Напишите текст отзыва!', true);
+             return;
+         }
+
+         localStorage.setItem('ft_user_name', nameVal);
+         let uploadedPhotoUrl = null;
+         if ((isPremiumUser || isAdmin) && photoInp && photoInp.files && photoInp.files.length > 0) {
+             showToast('Загрузка фото к отзыву...');
+             const urls = await uploadPhotosBatch(photoInp);
+             if (urls && urls.length > 0) uploadedPhotoUrl = urls[0];
+         }
+
+         const { error } = await db.from('point_reviews').insert([{
+             location_id: locId,
+             visitor_id: vid,
+             author_name: nameVal,
+             rating: ratingVal,
+             comment: textVal,
+             photo_url: uploadedPhotoUrl,
+             is_club: isPremiumUser || isAdmin
+         }]);
+
+         if (error) {
+             showToast('Ошибка отправки отзыва', true);
+         } else {
+             document.getElementById(`rev-text-${locId}`).value = '';
+             if (photoInp) photoInp.value = '';
+             showToast('Спасибо за отзыв!');
+             loadPointReviews(locId);
+         }
+     };
+
+     window.deleteReview = async (revId, locId) => {
+         if (!isAdmin) return;
+         if (!confirm('Удалить этот отзыв?')) return;
+         await db.from('point_reviews').delete().eq('id', revId);
+         showToast('Отзыв удалён');
+         loadPointReviews(locId);
+     };
     </script>
 </body>
 </html>
