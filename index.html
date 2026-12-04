@@ -707,12 +707,36 @@
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const CLUB_CHAT_URL = 'https://max.ru/join/74teFqTlsCnq_iVX1IB1OSwu35HKfXlEOWAWiNX7L3U';
 
+        function getVisitorId() {
+            let vid = localStorage.getItem('ft_vid');
+            if (!vid) {
+                vid = 'v_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+                localStorage.setItem('ft_vid', vid);
+            }
+            return vid;
+        }
+
         function trackEvent(eventType, pointName = null) {
             try {
                 const params = new URLSearchParams(window.location.search);
+                if (params.get('ignore') === '1') localStorage.setItem('ft_ignore_stats', 'true');
+                if (isAdmin || localStorage.getItem('ft_role') === 'admin' || localStorage.getItem('ft_ignore_stats') === 'true') return;
+
                 const src = (params.get('src') || localStorage.getItem('ft_src') || 'direct').trim().toLowerCase();
                 if (params.get('src')) localStorage.setItem('ft_src', src);
-                db.from('analytics').insert([{ event_type: eventType, source: src, point_name: pointName }]).then(() => {});
+
+                if (eventType === 'visit') {
+                    const lastVisit = parseInt(localStorage.getItem('ft_last_visit') || '0', 10);
+                    if (Date.now() - lastVisit < 30 * 60 * 1000) return;
+                    localStorage.setItem('ft_last_visit', String(Date.now()));
+                }
+
+                db.from('analytics').insert([{
+                    event_type: eventType,
+                    source: src,
+                    point_name: pointName,
+                    visitor_id: getVisitorId()
+                }]).then(() => {});
             } catch (e) {}
         }
         trackEvent('visit');
@@ -1504,13 +1528,18 @@
                 document.getElementById('add-point-btn').style.display = 'flex';
                 document.getElementById('import-kml-btn').style.display = 'none';
                 document.getElementById('form-type').style.display = 'none';
-            } else {
+                        } else {
                 document.getElementById('add-point-btn').style.display = 'none';
                 document.getElementById('import-kml-btn').style.display = 'none';
             }
 
-        // Открыть окно смены роли по клику на индикатор сверху
-        document.getElementById('role-switch-btn').onclick = () => {
+            await syncCategoriesFromDB();
+            buildCategoryUI();
+            await loadData();
+        }
+
+            // Открыть окно смены роли по клику на индикатор сверху
+            document.getElementById('role-switch-btn').onclick = () => {
             document.getElementById('admin-form').style.display = 'none';
             document.getElementById('club-login-form').style.display = 'none';
             document.getElementById('login-screen').style.display = 'flex';
@@ -1590,6 +1619,7 @@
         document.getElementById('club-close-btn').onclick = () => document.getElementById('club-modal').style.display = 'none';
         
         document.getElementById('btn-pay').onclick = () => {
+            trackEvent('club_click');
             const botUrl = 'https://' + 'max.ru/se13392936_bot';
             window.location.href = botUrl;
         };
@@ -1710,7 +1740,6 @@
             return urls;
         }
         window.openEditForm = (id) => {
-            document.getElementById('edit-video').value = loc.video_url || '';
             if (!isAdmin) return;
             var loc = allLocations.find(l => l.id === id);
             if (!loc) return;
