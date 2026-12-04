@@ -1144,14 +1144,6 @@
             stopLiveNavigation();
             showToast('Маршрут завершён');
         };
-            if (routingControl) {
-                map.removeControl(routingControl);
-                routingControl = null;
-            }
-            routePoints = [];
-            document.getElementById('clear-route-btn').style.display = 'none';
-            showToast('Маршрут очищен');
-        };
 
         async function loadData() {
             const { data, error } = await db
@@ -1214,7 +1206,7 @@
                         ${descHtml}
                         ${imgHtml}
                         <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🧭 Поехали (Навигатор)</button>
-                        <a class="action-btn btn-yandex" href="https://yandex.ru{loc.lat},${loc.lng}&rtt=auto" target="_blank">🗺 Открыть в Яндекс Картах</a>
+                        <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">🗺 Открыть в Яндекс Картах</a>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
                         ${adminHtml}
                     </div>
