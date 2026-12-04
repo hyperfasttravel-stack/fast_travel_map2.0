@@ -1853,15 +1853,10 @@
             btn.innerText = 'Сохранить изменения';
 
             if (error) {
-            if (error) {
                 showToast('Ошибка: ' + error.message, true);
-            } else { 
-                if (!isAdmin) {
-                    const hookUrl = 'https://functions.yandexcloud.' + 'net/d4e3gab28q1ftbbi4hpe?notify_point=' + encodeURIComponent(name) + '&layer=' + encodeURIComponent(layer);
-                    fetch(hookUrl, { mode: 'no-cors' }).catch(() => {});
-                }
-                showToast(isAdmin ? 'Точка добавлена!' : 'Точка отправлена на проверку админу!'); 
-                document.getElementById('add-form').classList.remove('open'); 
+            } else {
+                showToast('Точка обновлена!');
+                document.getElementById('edit-form').classList.remove('open');
                 loadData();
             }
         };
