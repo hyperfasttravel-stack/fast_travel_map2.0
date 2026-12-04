@@ -2371,12 +2371,12 @@
                 return;
             }
             const { error } = await db.from('point_reviews').insert([{
-                if (error) { showToast('Ошибка: ' + error.message, true); return; }
                 location_id: locId,
                 visitor_id: vid,
                 visited: true,
                 is_club: isPremiumUser || isAdmin
             }]);
+            if (error) { showToast('Ошибка: ' + error.message, true); return; }
             showToast('Отметка «Я здесь был» добавлена!');
             loadPointReviews(locId);
         };
