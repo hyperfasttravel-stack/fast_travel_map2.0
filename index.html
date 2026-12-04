@@ -1398,6 +1398,10 @@
             btn.disabled = false;
             btn.innerText = '✅ Закрепить здесь';
             document.getElementById('move-marker-bar').style.display = 'none';
+            if (movingMarkerObj) {
+                if (movingMarkerObj.dragging) movingMarkerObj.dragging.disable();
+                map.removeLayer(movingMarkerObj);
+            }
             movingMarkerId = null;
             movingMarkerObj = null;
 
@@ -1407,6 +1411,18 @@
                 showToast('Новые координаты закреплены!');
                 loadData();
             }
+        };
+
+        document.getElementById('cancel-move-btn').onclick = () => {
+            document.getElementById('move-marker-bar').style.display = 'none';
+            if (movingMarkerObj) {
+                if (movingMarkerObj.dragging) movingMarkerObj.dragging.disable();
+                map.removeLayer(movingMarkerObj);
+            }
+            movingMarkerId = null;
+            movingMarkerObj = null;
+            loadData();
+            showToast('Перемещение отменено');
         };
 
         document.getElementById('cancel-move-btn').onclick = () => {
