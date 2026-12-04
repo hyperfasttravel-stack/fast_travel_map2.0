@@ -623,13 +623,19 @@
         }
         /* === ВОЗВРАТ ПУЛЬСИРУЮЩЕГО НЕОНА НА ВСЕ КНОПКИ === */
         @keyframes cyanPulseStrong {
-            0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.8), 0 0 14px rgba(0, 212, 255, 0.5) !important; }
-            70% { box-shadow: 0 0 0 11px rgba(0, 212, 255, 0), 0 0 24px rgba(0, 212, 255, 0.9) !important; }
-            100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0), 0 0 14px rgba(0, 212, 255, 0.5) !important; }
+            0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.8), 0 0 14px rgba(0, 212, 255, 0.5); }
+            70% { box-shadow: 0 0 0 11px rgba(0, 212, 255, 0), 0 0 24px rgba(0, 212, 255, 0.9); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0), 0 0 14px rgba(0, 212, 255, 0.5); }
         }
-        #locate-btn, #role-switch-btn, #add-point-btn, #menu-btn, .leaflet-control-layers {
+        body #locate-btn,
+        body #role-switch-btn,
+        body #add-point-btn,
+        body #menu-btn,
+        body .leaflet-control-layers {
             border: 1.5px solid #00d4ff !important;
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.5);
             animation: cyanPulseStrong 2.6s infinite !important;
+            -webkit-animation: cyanPulseStrong 2.6s infinite !important;
         }
     </style>
 
@@ -877,32 +883,28 @@
                    </div>`,
             iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
         });
-                function getRatedMarkerIcon(isPrem, avgRating) {
-            if (!avgRating || isNaN(avgRating)) {
-                return isPrem ? premiumIcon : customIcon;
+        function getRatedMarkerIcon(isPrem, avgRating) {
+            let color = isPrem ? '#b400ff' : '#00d4ff'; // По умолчанию: фиолетовый (Клуб) или голубой (обычная)
+            let hasRating = false;
+
+            if (avgRating !== null && avgRating !== undefined && !isNaN(avgRating)) {
+                hasRating = true;
+                if (avgRating < 2.5) color = '#ff4d4d';       // Красный — ехать не стоит
+                else if (avgRating < 3.5) color = '#ffffff';  // Белый — средне
+                else if (avgRating < 4.3) color = '#00e676';  // Зелёный — хорошо
+                else color = '#ffd700';                       // Золотой — топ-место
             }
-            let glow = 'rgba(255,255,255,0.95)';
-            let fallbackBg = '#fff';
-            if (avgRating < 2.5) {
-                glow = 'rgba(255, 77, 77, 1)';      // Красный
-                fallbackBg = '#ff4d4d';
-            } else if (avgRating < 3.5) {
-                glow = 'rgba(255, 255, 255, 0.95)'; // Белый
-                fallbackBg = '#ffffff';
-            } else if (avgRating < 4.3) {
-                glow = 'rgba(0, 230, 118, 1)';      // Зелёный
-                fallbackBg = '#00e676';
-            } else {
-                glow = 'rgba(255, 215, 0, 1)';      // Золотой
-                fallbackBg = '#ffd700';
-            }
-            const innerGlow = isPrem ? 'rgba(180,0,255,0.95)' : '#fff';
+
+            const ringStyle = hasRating
+                ? `border: 2.5px solid ${color}; box-shadow: 0 0 12px ${color}, inset 0 0 10px ${color}; background: radial-gradient(circle, ${color}55 0%, rgba(12,16,22,0.55) 72%);`
+                : `background: radial-gradient(circle, ${color}40 0%, transparent 72%);`;
+
             return L.divIcon({
                 className: 'custom-marker',
-                html: `<div style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px ${innerGlow}) drop-shadow(0 0 15px ${glow});">
-                        <img src="logo.png" style="width:60px;height:60px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:32px;height:32px;background:${fallbackBg};border-radius:50%;border:3px solid #00d4ff;\'></div>';" />
+                html: `<div style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;${ringStyle}">
+                        <img src="logo.png" style="width:52px;height:52px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:28px;height:28px;background:${color};border-radius:50%;border:2px solid #fff;\'></div>';" />
                        </div>`,
-                iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
+                iconSize: [64, 64], iconAnchor: [32, 32], popupAnchor: [0, -32]
             });
         }
 
