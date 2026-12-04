@@ -686,6 +686,13 @@
         </div>
         <div class="nav-info" id="nav-stats">Расчёт маршрута...</div>
     </div>
+        <div id="move-marker-bar" style="display:none; position:fixed; bottom:85px; left:50%; transform:translateX(-50%); z-index:4500; background:rgba(12,16,22,0.88); backdrop-filter:blur(14px); border:1.5px solid #00d4ff; border-radius:14px; padding:12px 16px; box-shadow:0 8px 25px rgba(0,0,0,0.85); text-align:center; width:max-content; max-width:90vw;">
+        <div style="color:#fff; font-size:13px; margin-bottom:8px;">Перетащи иконку или кликни по карте</div>
+        <div style="display:flex; gap:8px; justify-content:center;">
+            <button id="save-move-btn" style="background:#00c853; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:bold; cursor:pointer; font-size:13px;">✅ Закрепить здесь</button>
+            <button id="cancel-move-btn" style="background:#444; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:bold; cursor:pointer; font-size:13px;">✖ Отмена</button>
+        </div>
+    </div>
     <div id="toast"></div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1226,6 +1233,7 @@
 
                     var catOptions = categories.map(c => `<option value="${c}" ${loc.layer === c ? 'selected' : ''}>${c}</option>`).join('');
                     adminHtml += `<button class="btn-edit action-btn" onclick="openEditForm(${loc.id})">✏️ Редактировать / Фото</button>`;
+                    adminHtml += `<button class="action-btn" style="background:#00897b; color:white;" onclick="startMoveMarker(${loc.id})">📍 Передвинуть на карте</button>`;
                     adminHtml += `<button class="btn-move action-btn" onclick="toggleMoveBox(${loc.id})">📁 Перенести в другой раздел</button>`;
                     adminHtml += `
                         <div class="move-select-box" id="move-box-${loc.id}">
@@ -1344,7 +1352,71 @@
             renderList();
             checkUrlCoords();
         }
+        var movingMarkerId = null;
+        var movingMarkerObj = null;
 
+        window.startMoveMarker = (id) => {
+            if (!isAdmin) return;
+            const marker = markerStore[id];
+            if (!marker) return;
+
+            map.closePopup();
+            movingMarkerId = id;
+            movingMarkerObj = marker;
+
+            // Временно достаём точку из кластера прямо на карту, чтобы свободно двигать
+            Object.values(clusters).forEach(c => {
+                if (c.hasLayer(marker)) c.removeLayer(marker);
+            });
+            marker.addTo(map);
+            marker.setIcon(activeIcon);
+            if (marker.dragging) marker.dragging.enable();
+
+            document.getElementById('move-marker-bar').style.display = 'block';
+            showToast('Перетащи точку или нажми в нужное место карты');
+        };
+
+        // Позволяет также переставить точку простым кликом по карте (особенно удобно на телефоне)
+        map.on('click', (e) => {
+            if (movingMarkerObj && movingMarkerId) {
+                movingMarkerObj.setLatLng(e.latlng);
+            }
+        });
+
+        document.getElementById('save-move-btn').onclick = async () => {
+            if (!isAdmin || !movingMarkerId || !movingMarkerObj) return;
+            const newPos = movingMarkerObj.getLatLng();
+            const btn = document.getElementById('save-move-btn');
+            btn.disabled = true;
+            btn.innerText = 'Сохранение...';
+
+            const { error } = await db.from('locations').update({
+                lat: newPos.lat,
+                lng: newPos.lng
+            }).eq('id', movingMarkerId);
+
+            btn.disabled = false;
+            btn.innerText = '✅ Закрепить здесь';
+            document.getElementById('move-marker-bar').style.display = 'none';
+            movingMarkerId = null;
+            movingMarkerObj = null;
+
+            if (error) {
+                showToast('Ошибка: ' + error.message, true);
+            } else {
+                showToast('Новые координаты закреплены!');
+                loadData();
+            }
+        };
+
+        document.getElementById('cancel-move-btn').onclick = () => {
+            document.getElementById('move-marker-bar').style.display = 'none';
+            movingMarkerId = null;
+            movingMarkerObj = null;
+            loadData();
+            showToast('Перемещение отменено');
+        };
+        
         window.toggleMoveBox = (id) => {
             var box = document.getElementById(`move-box-${id}`);
             if (box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
