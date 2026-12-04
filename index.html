@@ -603,6 +603,7 @@
         <p style="font-size:12px; color:#aaa; margin:0 0 8px 0;">Кликни по карте, чтобы выбрать место</p>
         <input type="text" id="form-name" placeholder="Название" required>
         <textarea id="form-desc" placeholder="Описание (дорога, ориентиры)" rows="2"></textarea>
+        <input type="url" id="form-video" placeholder="Ссылка на видео (ВК, RuTube, YouTube — необязательно)">
         <label style="font-size:12px; color:#ccc; margin-bottom:4px;">Фотографии (зажми Ctrl для выбора пачки):</label>
         <input type="file" id="form-photos" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple>
         <div id="form-photos-count" style="font-size:11px; color:#00d4ff; margin:-6px 0 8px 0;"></div>
@@ -622,6 +623,8 @@
         <input type="text" id="edit-name" placeholder="Название">
         <label style="font-size:12px; color:#aaa;">Описание:</label>
         <textarea id="edit-desc" placeholder="Описание" rows="3"></textarea>
+        <label style="font-size:12px; color:#aaa;">Ссылка на видеообзор:</label>
+        <input type="url" id="edit-video" placeholder="https://...">
         <label style="font-size:12px; color:#aaa;">Раздел:</label>
         <select id="edit-layer"></select>
         <label style="font-size:12px; color:#aaa;">Статус точки:</label>
@@ -658,6 +661,7 @@
             <p style="font-size:13px; color:#ffaa00; font-weight:bold;">Стоимость: 500 ₽/мес</p>
             <input type="password" id="club-password-input" placeholder="Введи пароль доступа">
             <button id="club-activate-btn">Активировать</button>
+            <button id="club-chat-btn" style="display:none; background:linear-gradient(135deg, #00d4ff 0%, #0088cc 100%); color:#10141a; margin-top:10px;">💬 Перейти в закрытый чат Клуба (MAX)</button>
             <button class="btn-pay" id="btn-pay">Оплатить 500 ₽</button>
             <button id="club-close-btn" style="background:#444; margin-top:5px;">Закрыть</button>
         </div>
@@ -701,6 +705,18 @@
         const SUPABASE_URL = 'https://rawcofbihkxhzxnuhksr.supabase.co'; 
         const SUPABASE_KEY = 'sb_publishable_-IcL5KI7zFxj4IOQom6nDQ_q9UVr77T';
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const CLUB_CHAT_URL = 'https://max.ru/join/74teFqTlsCnq_iVX1IB1OSwu35HKfXlEOWAWiNX7L3U';
+
+        function trackEvent(eventType, pointName = null) {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const src = (params.get('src') || localStorage.getItem('ft_src') || 'direct').trim().toLowerCase();
+                if (params.get('src')) localStorage.setItem('ft_src', src);
+                db.from('analytics').insert([{ event_type: eventType, source: src, point_name: pointName }]).then(() => {});
+            } catch (e) {}
+        }
+        trackEvent('visit');
+        document.getElementById('club-chat-btn').onclick = () => window.open(CLUB_CHAT_URL, '_blank');
         
         const TEAM_PASSWORD = "fasttravel2026";
         const CLUB_PASSWORD = "club2026";
@@ -1148,7 +1164,7 @@
         async function loadData() {
             const { data, error } = await db
                 .from('locations')
-                .select('id, name, description, lat, lng, layer, is_premium, image_url, geometry_type');   
+                .select('id, name, description, lat, lng, layer, is_premium, image_url, geometry_type, video_url, is_approved');   
             if (error) { showToast('Ошибка БД', true); return; }
 
             Object.values(clusters).forEach(c => c.clearLayers());
@@ -1158,6 +1174,7 @@
 
             data.forEach(loc => {
                 if (loc.geometry_type === 'LineString') return;
+                if (loc.is_approved === false && !isAdmin) return;
                 if (loc.is_premium && !isPremiumUser && !isAdmin) return;
 
                 var imgHtml = '';
@@ -1178,6 +1195,11 @@
 
                 var adminHtml = '';
                 if (isAdmin) {
+                    if (loc.is_approved === false) {
+                        adminHtml += `<div style="background:rgba(255,170,0,0.2); border:1px solid #ffaa00; color:#ffaa00; padding:6px; border-radius:6px; font-size:12px; margin-top:6px; text-align:center;">⏳ Предложено участником Клуба</div>`;
+                        adminHtml += `<button class="action-btn" style="background:#00c853; color:#fff;" onclick="approvePoint(${loc.id})">✅ Одобрить и опубликовать</button>`;
+                    }
+
                     var catOptions = categories.map(c => `<option value="${c}" ${loc.layer === c ? 'selected' : ''}>${c}</option>`).join('');
                     adminHtml += `<button class="btn-edit action-btn" onclick="openEditForm(${loc.id})">✏️ Редактировать / Фото</button>`;
                     adminHtml += `<button class="btn-move action-btn" onclick="toggleMoveBox(${loc.id})">📁 Перенести в другой раздел</button>`;
@@ -1187,16 +1209,20 @@
                             <button onclick="movePointToCategory(${loc.id})">Перенести сюда</button>
                         </div>
                     `;
+                    if (loc.is_approved === false) {
+                        adminHtml += `<div style="background:rgba(255,170,0,0.2); border:1px solid #ffaa00; color:#ffaa00; padding:6px; border-radius:6px; font-size:12px; margin-top:6px; text-align:center;">⏳ Предложено участником Клуба</div>`;
+                        adminHtml += `<button class="action-btn" style="background:#00c853; color:#fff;" onclick="approvePoint(${loc.id})">✅ Одобрить и опубликовать</button>`;
+                    }
                     adminHtml += `<button class="premium-btn action-btn" onclick="togglePremium(${loc.id}, ${loc.is_premium})">${loc.is_premium ? 'Убрать из Клуба' : '⭐ В Клуб'}</button>`;
                     adminHtml += `<button class="delete-btn action-btn" onclick="deletePoint(${loc.id})">Удалить точку</button>`;
                 }
 
-                var descBlock = (loc.description && loc.description.trim() !== '') 
-                    ? `<div class="popup-desc">${loc.description}</div>` 
-                    : '';
-
                 var descHtml = (loc.description && loc.description.trim() !== '')
                     ? `<div class="point-desc-box" style="background:rgba(0, 212, 255, 0.06); border:1px solid rgba(0, 212, 255, 0.55); padding:10px 12px; border-radius:8px; margin:8px 0 10px 0; color:#ffffff; font-size:14px; line-height:1.45; white-space:pre-line; display:block;">${loc.description}</div>`
+                    : '';
+
+                var videoHtml = (loc.video_url && loc.video_url.trim() !== '')
+                    ? `<a class="action-btn" style="background:rgba(255,0,85,0.22); color:#ff6b9d; border:1px solid #ff4d88;" href="${loc.video_url.trim()}" target="_blank">🎬 Смотреть видеообзор</a>`
                     : '';
 
                 var popupContent = `
@@ -1205,6 +1231,7 @@
                         <div style="font-size:11px; color:#aaa; margin-bottom:4px;">Раздел: ${loc.layer || 'Другое'}</div>
                         ${descHtml}
                         ${imgHtml}
+                        ${videoHtml}
                         <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🧭 Поехали (Навигатор)</button>
                         <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">🗺 Открыть в Яндекс Картах</a>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
@@ -1220,6 +1247,7 @@
                 // Сброс активного маркера при клике на карту или другой маркер
                 
                  marker.on('click', () => {
+                    trackEvent('point_view', loc.name);
                     if (navigator.vibrate) navigator.vibrate(18);
                         if (activeMarker && activeMarker !== marker) {
                         var prevId = activeMarker.locId;
@@ -1465,17 +1493,21 @@
             document.getElementById('bottom-right-controls').style.display = 'flex';
             updateRoleBadge();
 
+            const chatBtn = document.getElementById('club-chat-btn');
+            if (chatBtn) chatBtn.style.display = (isAdmin || isPremiumUser) ? 'block' : 'none';
+
             if (isAdmin) {
                 document.getElementById('add-point-btn').style.display = 'flex';
                 document.getElementById('import-kml-btn').style.display = 'block';
+                document.getElementById('form-type').style.display = 'block';
+            } else if (isPremiumUser) {
+                document.getElementById('add-point-btn').style.display = 'flex';
+                document.getElementById('import-kml-btn').style.display = 'none';
+                document.getElementById('form-type').style.display = 'none';
             } else {
                 document.getElementById('add-point-btn').style.display = 'none';
                 document.getElementById('import-kml-btn').style.display = 'none';
             }
-            await syncCategoriesFromDB();
-            buildCategoryUI();
-            loadData();
-        }
 
         // Открыть окно смены роли по клику на индикатор сверху
         document.getElementById('role-switch-btn').onclick = () => {
@@ -1578,6 +1610,8 @@
                 isPremiumUser = true;
                 localStorage.setItem('ft_premium', 'true');
                 showToast('Добро пожаловать в клуб!');
+                document.getElementById('club-chat-btn').style.display = 'block'; updateRoleBadge();
+                document.getElementById('club-chat-btn').style.display = 'block'; updateRoleBadge();
                 document.getElementById('club-modal').style.display = 'none';
                 activateBtn.disabled = false;
                 activateBtn.innerText = 'Активировать';
@@ -1601,6 +1635,7 @@
                 isPremiumUser = true;
                 localStorage.setItem('ft_premium', 'true');
                 showToast('Доступ в Клуб активирован!');
+                document.getElementById('club-chat-btn').style.display = 'block'; updateRoleBadge();
                 document.getElementById('club-modal').style.display = 'none';
                 loadData();
             } else {
@@ -1675,6 +1710,7 @@
             return urls;
         }
         window.openEditForm = (id) => {
+            document.getElementById('edit-video').value = loc.video_url || '';
             if (!isAdmin) return;
             var loc = allLocations.find(l => l.id === id);
             if (!loc) return;
@@ -1685,6 +1721,7 @@
             document.getElementById('edit-id').value = loc.id;
             document.getElementById('edit-name').value = loc.name || '';
             document.getElementById('edit-desc').value = loc.description || '';
+            document.getElementById('edit-video').value = loc.video_url || '';
             
             var editLayerSel = document.getElementById('edit-layer');
             if (loc.layer && !categories.includes(loc.layer)) {
@@ -1770,6 +1807,7 @@
             const { error } = await db.from('locations').update({
                 name: name,
                 description: desc,
+                video_url: document.getElementById('edit-video').value.trim(),
                 layer: layer,
                 is_premium: isPrem,
                 image_url: finalUrls.join(',')
@@ -1789,6 +1827,14 @@
 
         document.getElementById('edit-cancel').onclick = () => {
             document.getElementById('edit-form').classList.remove('open');
+        };
+
+        window.approvePoint = async (id) => {
+            if (!isAdmin) return;
+            await db.from('locations').update({ is_approved: true }).eq('id', id);
+            showToast('Точка опубликована для Клуба!');
+            map.closePopup();
+            loadData();
         };
 
         window.deletePoint = async (id) => {
@@ -1823,11 +1869,12 @@
         });
 
         document.getElementById('form-save').onclick = async () => {
-            if (!isAdmin) return;
+            if (!isAdmin && !isPremiumUser) return;
             var name = document.getElementById('form-name').value;
             var desc = document.getElementById('form-desc').value;
+            var videoUrl = document.getElementById('form-video').value.trim();
             var layer = document.getElementById('form-layer').value;
-            var isPrem = document.getElementById('form-type').value === 'true';
+            var isPrem = isAdmin ? (document.getElementById('form-type').value === 'true') : true;
 
             if (!name || newLat === 0) { showToast('Введи название и кликни по карте!', true); return; }
 
@@ -1840,10 +1887,12 @@
             const { error } = await db.from('locations').insert([{ 
                 name, 
                 description: desc, 
+                video_url: videoUrl,
                 lat: newLat, 
                 lng: newLng, 
                 layer, 
                 is_premium: isPrem, 
+                is_approved: isAdmin ? true : false,
                 image_url: uploadedUrls.join(','),
                 geometry_type: 'Point', 
                 coordinates: '[]' 
@@ -1855,10 +1904,11 @@
             if (error) {
                 showToast('Ошибка: ' + error.message, true);
             } else { 
-                showToast('Точка добавлена!'); 
+                showToast(isAdmin ? 'Точка добавлена!' : 'Точка отправлена на проверку админу!'); 
                 document.getElementById('add-form').classList.remove('open'); 
                 document.getElementById('form-name').value = '';
                 document.getElementById('form-desc').value = '';
+                document.getElementById('form-video').value = '';
                 document.getElementById('form-photos').value = '';
                 newLat = 0; newLng = 0;
                 loadData(); 
