@@ -1374,8 +1374,6 @@
 
                 // Сброс активного маркера при клике на карту или другой маркер
                 
-                 marker.on('click', () => {
-                    trackEvent('point_view', loc.name);
                 marker.on('click', () => {
                     trackEvent('point_view', loc.name);
                     if (navigator.vibrate) navigator.vibrate(18);
