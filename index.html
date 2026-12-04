@@ -1359,7 +1359,7 @@
                          </div>
                          <input type="text" id="rev-name-${loc.id}" placeholder="Твоё имя" style="width:100%; box-sizing:border-box; padding:6px; margin-bottom:5px; border-radius:6px; border:1px solid #444; background:#14181e; color:#fff; font-size:12px;">
                          <textarea id="rev-text-${loc.id}" rows="2" maxlength="${(isPremiumUser || isAdmin) ? 600 : 200}" placeholder="${(isPremiumUser || isAdmin) ? 'Отзыв или состояние дороги (до 600 симв.)...' : 'Короткий отзыв (до 200 симв.)...'}" style="width:100%; box-sizing:border-box; padding:6px; margin-bottom:5px; border-radius:6px; border:1px solid #444; background:#14181e; color:#fff; font-size:12px;"></textarea>
-                         ${(isPremiumUser || isAdmin) ? `<input type="file" id="rev-photo-${loc.id}" accept="image/*" style="font-size:11px; color:#ccc; margin-bottom:5px; width:100%;">` : ''}
+                         ${(isPremiumUser || isAdmin) ? `<input type="file" id="rev-photo-${loc.id}" style="font-size:11px; color:#00d4ff; margin-bottom:6px; width:100%;"accept="image/*" style="font-size:11px; color:#ccc; margin-bottom:5px; width:100%;">` : ''}
                          <button class="action-btn" style="background:#00d4ff; color:#10141a; padding:6px;" onclick="submitReview(${loc.id})">Отправить отзыв</button>
                          <div id="rev-list-${loc.id}" style="margin-top:6px;">Загрузка отзывов...</div>
                      </div>
@@ -1376,18 +1376,19 @@
                 
                  marker.on('click', () => {
                     trackEvent('point_view', loc.name);
-                    loadPointReviews(loc.id);
                     if (navigator.vibrate) navigator.vibrate(18);
-                        if (activeMarker && activeMarker !== marker) {
+                    if (activeMarker && activeMarker !== marker) {
                         var prevId = activeMarker.locId;
                         if (prevId && markerStore[prevId]) {
-                            markerStore[prevId].setIcon(markerStore[prevId].originalIcon);
+                            markerStore[loc.id] = marker;
+                            marker.on('popupopen', () => {
+                    const popupEl = marker.getPopup().getElement();
                         }
                     }
-                    activeMarker = marker;
-                    marker.locId = loc.id;
-                    marker.originalIcon = loc.is_premium ? premiumIcon : customIcon;
-                    marker.setIcon(activeIcon);
+                    markerStore[loc.id] = marker;
+                    marker.on('popupopen', () => {
+                        loadPointReviews(loc.id);
+                        const popupEl = marker.getPopup().getElement();
                 });
                 
                 markerStore[loc.id] = marker;
@@ -2308,15 +2309,35 @@
          const visits = data.filter(r => r.visited).length;
          const iVisited = data.some(r => r.visitor_id === vid && r.visited);
 
-         const rEl = document.getElementById(`rating-val-${locId}`);
-         const vEl = document.getElementById(`visit-cnt-${locId}`);
-         const vBtn = document.getElementById(`visit-btn-${locId}`);
-         if (rEl) rEl.innerText = ratings.length ? `${avg} (${ratings.length})` : 'Нет оценок';
-         if (vEl) vEl.innerText = visits;
-         if (vBtn && iVisited) {
-             vBtn.classList.add('visited');
-             vBtn.innerText = '✅ Вы были здесь';
-         }
+            const rEl = document.getElementById(`rating-val-${locId}`);
+            const vEl = document.getElementById(`visit-cnt-${locId}`);
+            const vBtn = document.getElementById(`visit-btn-${locId}`);
+            if (rEl) rEl.innerText = ratings.length ? `${avg} (${ratings.length})` : 'Нет оценок';
+            if (vEl) vEl.innerText = visits;
+
+            if (vBtn) {
+                if (iVisited) {
+                    vBtn.classList.add('visited');
+                    vBtn.innerText = '✅ Вы были здесь';
+                } else {
+                    vBtn.classList.remove('visited');
+                    vBtn.innerText = '👣 Я здесь был';
+                }
+            }
+
+            // Цветовая подсветка рамки карточки по среднему рейтингу отзывов
+            const popupWrap = document.querySelector('.leaflet-popup-content-wrapper');
+            if (popupWrap && ratings.length > 0) {
+                const numAvg = parseFloat(avg);
+                let borderCol = 'rgba(0, 212, 255, 0.7)';
+                if (numAvg < 2.5) borderCol = '#ff4d4d';       // Красный — ехать не стоит
+                else if (numAvg < 3.5) borderCol = '#ffffff';  // Белый — средне
+                else if (numAvg < 4.3) borderCol = '#00e676';  // Зелёный — хорошо
+                else borderCol = '#ffd700';                    // Золотой — топ-место
+
+                popupWrap.style.setProperty('border-color', borderCol, 'important');
+                popupWrap.style.setProperty('box-shadow', `0 8px 32px rgba(0,0,0,0.8), inset 0 0 18px ${borderCol}44`, 'important');
+            }
 
          const savedName = localStorage.getItem('ft_user_name');
          const nameInp = document.getElementById(`rev-name-${locId}`);
@@ -2347,22 +2368,24 @@
          }).join('');
      };
 
-     window.markVisited = async (locId) => {
-         const vid = getVisitorId();
-         const { data } = await db.from('point_reviews').select('id').eq('location_id', locId).eq('visitor_id', vid).eq('visited', true);
-         if (data && data.length > 0) {
-             showToast('Вы уже отметили посещение этой точки!');
-             return;
-         }
-         await db.from('point_reviews').insert([{
-             location_id: locId,
-             visitor_id: vid,
-             visited: true,
-             is_club: isPremiumUser || isAdmin
-         }]);
-         showToast('Отметка «Я здесь был» добавлена!');
-         loadPointReviews(locId);
-     };
+        window.markVisited = async (locId) => {
+            const vid = getVisitorId();
+            const { data } = await db.from('point_reviews').select('id').eq('location_id', locId).eq('visitor_id', vid).eq('visited', true);
+            if (data && data.length > 0) {
+                await db.from('point_reviews').delete().eq('id', data[0].id);
+                showToast('Отметка о посещении снята');
+                loadPointReviews(locId);
+                return;
+            }
+            await db.from('point_reviews').insert([{
+                location_id: locId,
+                visitor_id: vid,
+                visited: true,
+                is_club: isPremiumUser || isAdmin
+            }]);
+            showToast('Отметка «Я здесь был» добавлена!');
+            loadPointReviews(locId);
+        };
 
      window.submitReview = async (locId) => {
          const vid = getVisitorId();
