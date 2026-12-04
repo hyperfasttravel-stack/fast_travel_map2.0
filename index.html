@@ -1951,6 +1951,10 @@
             if (error) {
                 showToast('Ошибка: ' + error.message, true);
             } else { 
+                if (!isAdmin) {
+                    const hookUrl = 'https://functions.yandexcloud.' + 'net/d4e3gab28q1ftbbi4hpe?notify_point=' + encodeURIComponent(name) + '&layer=' + encodeURIComponent(layer);
+                    fetch(hookUrl, { mode: 'no-cors' }).catch(() => {});
+                }
                 showToast(isAdmin ? 'Точка добавлена!' : 'Точка отправлена на проверку админу!'); 
                 document.getElementById('add-form').classList.remove('open'); 
                 document.getElementById('form-name').value = '';
