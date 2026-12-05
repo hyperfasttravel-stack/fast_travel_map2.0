@@ -714,6 +714,7 @@
              <button class="btn-user" id="btn-user">👀 Смотреть маршруты</button>
              <button class="btn-club-login" id="btn-login-club">⭐ Участник Клуба</button>
              <button class="btn-admin" id="btn-admin">🛠 Войти как Админ</button>
+             <button id="login-install-btn" style="margin-top:12px; font-size:13px; padding:8px; background:rgba(0, 212, 255, 0.08) !important; border-color:rgba(0, 212, 255, 0.45) !important;">📲 Установить иконку на экран</button>
             
             <div id="club-login-form" style="display:none; margin-top:10px;">
                 <input type="password" id="login-club-pass" placeholder="Пароль участника Клуба">
@@ -742,6 +743,7 @@
     <div id="sidebar">
         <h2>Маршруты и точки</h2>
         <input type="text" id="search-input" placeholder="Поиск...">
+        <button id="install-app-btn" class="action-btn btn-route" style="margin-bottom:10px; padding:7px; font-size:12px;">📲 Установить иконку на экран</button>
         <button id="import-kml-btn">📥 Загрузить точки из файла (.kml)</button>
         <input type="file" id="kml-file-input" accept=".kml,.xml" style="display:none;">
         <div class="list-filters" id="list-filters-container"></div>
@@ -2731,36 +2733,43 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
             showToast('Текст обновлён!');
             loadData();
         };
-             let deferredInstallPrompt = null;
-     window.addEventListener('beforeinstallprompt', (e) => {
-         e.preventDefault();
-         deferredInstallPrompt = e;
-     });
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
 
-     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-     if (isStandalone) {
-         const instBtn = document.getElementById('install-app-btn');
-         if (instBtn) instBtn.style.display = 'none';
-     }
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone) {
+            ['install-app-btn', 'login-install-btn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+        }
 
-     document.getElementById('install-app-btn').onclick = async () => {
-         if (deferredInstallPrompt) {
-             deferredInstallPrompt.prompt();
-             await deferredInstallPrompt.userChoice;
-             deferredInstallPrompt = null;
-             return;
-         }
-         alert(
-             "📲 Как вынести Fast Travel на экран телефона:\n\n" +
-             "🍏 На iPhone (Safari):\n" +
-             "1. Откройте карту в Safari (если открыто внутри мессенджера — нажмите значок компаса/браузера).\n" +
-             "2. Нажмите «Поделиться» (квадрат со стрелкой вверх снизу).\n" +
-             "3. Выберите «На экран „Домой“» → «Добавить».\n\n" +
-             "🤖 На Android (Chrome / Яндекс):\n" +
-             "1. Нажмите три точки в правом верхнем углу.\n" +
-             "2. Выберите «Добавить на главный экран» или «Установить приложение»."
-         );
-     };
+        async function handleInstallClick() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                return;
+            }
+            alert(
+                "📲 Как вынести Fast Travel на экран телефона:\n\n" +
+                "🍏 На iPhone (Safari):\n" +
+                "1. Откройте карту в Safari (если открыто внутри мессенджера — нажмите значок компаса/браузера).\n" +
+                "2. Нажмите «Поделиться» (квадрат со стрелкой вверх снизу).\n" +
+                "3. Выберите «На экран „Домой“» → «Добавить».\n\n" +
+                "🤖 На Android (Chrome / Яндекс):\n" +
+                "1. Нажмите три точки в правом верхнем углу.\n" +
+                "2. Выберите «Добавить на главный экран» или «Установить приложение»."
+            );
+        }
+
+        ['install-app-btn', 'login-install-btn'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.onclick = handleInstallClick;
+        });
     </script>
 </body>
 </html>
