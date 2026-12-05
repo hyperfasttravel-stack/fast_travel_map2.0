@@ -741,6 +741,20 @@
         <div class="list-filters" id="list-filters-container"></div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
+        <button id="ui-settings-btn" style="display:none; margin-top:15px; width:100%;" class="btn-edit">⚙️ Тексты карточек и меню</button>
+        <div id="ui-settings-panel" style="display:none; margin-top:10px; padding:10px; background:rgba(0,0,0,0.45); border:1px solid #00d4ff; border-radius:8px; font-size:12px;">
+            <label style="color:#aaa;">Заголовок левого меню:</label>
+            <input type="text" id="cfg-sidebar-title" style="width:100%; box-sizing:border-box; margin:4px 0 8px 0; padding:6px; background:#14181e; color:#fff; border:1px solid #444; border-radius:6px;">
+            <label style="color:#aaa;">Кнопка навигатора в карточке:</label>
+            <input type="text" id="cfg-btn-route" style="width:100%; box-sizing:border-box; margin:4px 0 8px 0; padding:6px; background:#14181e; color:#fff; border:1px solid #444; border-radius:6px;">
+            <label style="color:#aaa;">Кнопка Яндекс Карт в карточке:</label>
+            <input type="text" id="cfg-btn-yandex" style="width:100%; box-sizing:border-box; margin:4px 0 8px 0; padding:6px; background:#14181e; color:#fff; border:1px solid #444; border-radius:6px;">
+            <label style="color:#aaa;">Текст витрины Клуба в карточках:</label>
+            <textarea id="cfg-card-promo" rows="2" style="width:100%; box-sizing:border-box; margin:4px 0 8px 0; padding:6px; background:#14181e; color:#fff; border:1px solid #444; border-radius:6px;"></textarea>
+            <label style="color:#aaa;">Кнопка витрины Клуба в карточках:</label>
+            <input type="text" id="cfg-btn-promo" style="width:100%; box-sizing:border-box; margin:4px 0 8px 0; padding:6px; background:#14181e; color:#fff; border:1px solid #444; border-radius:6px;">
+            <button id="cfg-save-all-btn" class="action-btn btn-route">💾 Сохранить тексты</button>
+        </div>
         <button id="logout-btn" style="margin-top:20px; width:100%; padding:8px; background:#333; color:#aaa; border:1px solid #555; border-radius:6px; cursor:pointer; font-size:12px;">Сменить режим входа</button>
 
     </div>
@@ -1391,6 +1405,24 @@
         };
 
         async function loadData() {
+            let uiTexts = {
+    btn_route: '🧭 Поехали (Навигатор)',
+    btn_yandex: '🗺 Открыть в Яндекс Картах',
+    card_promo: '🔒 Секретные точки, разборы проезда и закрытый чат — в <span style="color:#00d4ff; font-weight:bold;">Клубе</span>',
+    btn_promo: '⭐ Узнать про Клуб'
+};
+try {
+    const { data: cfgRows } = await db.from('bot_settings').select('key, value').like('key', 'ui_txt_%');
+    if (cfgRows) {
+        cfgRows.forEach(r => {
+            if (r.key === 'ui_txt_sidebar' && r.value) document.querySelector('#sidebar h2').innerText = r.value;
+            if (r.key === 'ui_txt_route' && r.value) uiTexts.btn_route = r.value;
+            if (r.key === 'ui_txt_yandex' && r.value) uiTexts.btn_yandex = r.value;
+            if (r.key === 'ui_txt_promo' && r.value) uiTexts.card_promo = r.value;
+            if (r.key === 'ui_txt_promobtn' && r.value) uiTexts.btn_promo = r.value;
+        });
+    }
+} catch (e) {}
             const [{ data, error }, { data: revData }] = await Promise.all([
                 db.from('locations').select('id, name, description, lat, lng, layer, is_premium, image_url, geometry_type, video_url, is_approved'),
                 db.from('point_reviews').select('location_id, rating').not('rating', 'is', null)
@@ -1476,13 +1508,13 @@
                         ${descHtml}
                         ${imgHtml}
                         ${videoHtml}
-                        <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">🧭 Поехали (Навигатор)</button>
-                        <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">🗺 Открыть в Яндекс Картах</a>
+                        <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">${uiTexts.btn_route}</button>
+                        <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">${uiTexts.btn_yandex}</a>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
                         ${(!isPremiumUser && !isAdmin) ? `
                             <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(180, 0, 255, 0.14); border:1px solid rgba(180, 0, 255, 0.65); text-align:center;">
-                                <div style="font-size:12px; color:#e5b3ff; line-height:1.35; margin-bottom:6px;">🔒 Секретные точки, разборы проезда и закрытый чат — в <span style="color:#00d4ff; font-weight:bold;">Клубе</span></div>
-                                <button class="action-btn premium-btn" style="margin-top:0; padding:7px;" onclick="map.closePopup(); document.getElementById('club-modal').style.display='flex';">⭐ Узнать про Клуб</button>
+                                <div style="font-size:12px; color:#e5b3ff; line-height:1.35; margin-bottom:6px;">${uiTexts.card_promo}</div>
+                                <button class="action-btn premium-btn" style="margin-top:0; padding:7px;" onclick="map.closePopup(); document.getElementById('club-modal').style.display='flex';">${uiTexts.btn_promo}</button>
                             </div>
                         ` : ''}
                                              <div class="reviews-box" id="reviews-box-${loc.id}">
@@ -1846,6 +1878,9 @@
          if (guestCtrls) guestCtrls.style.display = (isPremiumUser && !isAdmin) ? 'none' : 'block';
          if (editToggleBtn) editToggleBtn.style.display = isAdmin ? 'block' : 'none';
          loadClubModalConfig();
+            const uiSetBtn = document.getElementById('ui-settings-btn');
+            if (uiSetBtn) uiSetBtn.style.display = isAdmin ? 'block' : 'none';
+
 
             if (isAdmin) {
                 document.getElementById('add-point-btn').style.display = 'flex';
@@ -2631,6 +2666,36 @@
          document.getElementById('club-admin-editor').style.display = 'none';
          showToast('Оформление окна Клуба сохранено!');
      };
+        document.getElementById('ui-settings-btn').onclick = async () => {
+    const p = document.getElementById('ui-settings-panel');
+    const isOpen = p.style.display === 'block';
+    if (!isOpen) {
+        document.getElementById('cfg-sidebar-title').value = document.querySelector('#sidebar h2').innerText;
+        const { data: cfgRows } = await db.from('bot_settings').select('key, value').like('key', 'ui_txt_%');
+        const mapCfg = {};
+        if (cfgRows) cfgRows.forEach(r => mapCfg[r.key] = r.value);
+        document.getElementById('cfg-btn-route').value = mapCfg.ui_txt_route || '🧭 Поехали (Навигатор)';
+        document.getElementById('cfg-btn-yandex').value = mapCfg.ui_txt_yandex || '🗺 Открыть в Яндекс Картах';
+        document.getElementById('cfg-card-promo').value = mapCfg.ui_txt_promo || '🔒 Секретные точки, разборы проезда и закрытый чат — в <span style="color:#00d4ff; font-weight:bold;">Клубе</span>';
+        document.getElementById('cfg-btn-promo').value = mapCfg.ui_txt_promobtn || '⭐ Узнать про Клуб';
+    }
+    p.style.display = isOpen ? 'none' : 'block';
+};
+
+document.getElementById('cfg-save-all-btn').onclick = async () => {
+    if (!isAdmin) return;
+    const rows = [
+        { key: 'ui_txt_sidebar', value: document.getElementById('cfg-sidebar-title').value.trim() },
+        { key: 'ui_txt_route', value: document.getElementById('cfg-btn-route').value.trim() },
+        { key: 'ui_txt_yandex', value: document.getElementById('cfg-btn-yandex').value.trim() },
+        { key: 'ui_txt_promo', value: document.getElementById('cfg-card-promo').value.trim() },
+        { key: 'ui_txt_promobtn', value: document.getElementById('cfg-btn-promo').value.trim() }
+    ];
+    await db.from('bot_settings').upsert(rows);
+    document.getElementById('ui-settings-panel').style.display = 'none';
+    showToast('Тексты интерфейса сохранены!');
+    loadData();
+};
     </script>
 </body>
 </html>
