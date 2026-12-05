@@ -749,6 +749,14 @@
         <div class="list-filters" id="list-filters-container"></div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
+        <div id="sidebar-club-promo" style="display:none; margin-top:10px; padding:14px 12px; border-radius:12px; background:rgba(180, 0, 255, 0.14); border:1.5px solid rgba(180, 0, 255, 0.75); box-shadow:0 0 18px rgba(180, 0, 255, 0.25); text-align:center;">
+            <div style="font-size:24px; margin-bottom:6px;">🔒</div>
+            <div style="font-size:14px; font-weight:bold; color:#e5b3ff; margin-bottom:6px;">Секретные локации Клуба</div>
+            <div style="font-size:12.5px; color:#ddd; line-height:1.45; margin-bottom:12px;">
+                Закрытые точки без толп, подробные разборы проезда с фото/видео и доступ в закрытый чат появятся здесь после вступления в Клуб.
+            </div>
+            <button class="action-btn premium-btn" style="margin-top:0; padding:10px;" onclick="document.getElementById('club-modal').style.display='flex';">⭐ Открыть доступ в Клуб</button>
+        </div>
         <button id="ui-settings-btn" style="display:none; margin-top:15px; width:100%;" class="btn-edit">⚙️ Тексты карточек и меню</button>
         <div id="ui-settings-panel" style="display:none; margin-top:10px; padding:10px; background:rgba(0,0,0,0.45); border:1px solid #00d4ff; border-radius:8px; font-size:12px;">
             <label style="color:#aaa;">Заголовок левого меню:</label>
@@ -2794,6 +2802,19 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
         ['install-app-btn', 'login-install-btn'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.onclick = handleInstallClick;
+        });
+                document.getElementById('sidebar').addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const promoBox = document.getElementById('sidebar-club-promo');
+            if (!promoBox) return;
+
+            const txt = (btn.innerText || '').trim();
+            if (txt.includes('Клуб') && !btn.closest('#sidebar-club-promo')) {
+                promoBox.style.display = (!isPremiumUser && !isAdmin) ? 'block' : 'none';
+            } else if (['Все', 'Самара', 'Питер', 'Другое'].some(w => txt.includes(w))) {
+                promoBox.style.display = 'none';
+            }
         });
     </script>
 </body>
