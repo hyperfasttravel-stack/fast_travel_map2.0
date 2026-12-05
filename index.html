@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Fast Travel | Карта маршрутов (v28)</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="app-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Fast Travel">
+
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -741,6 +747,7 @@
         <div class="list-filters" id="list-filters-container"></div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
+        <button id="install-app-btn" class="action-btn btn-route" style="margin-top:12px;">📲 Установить карту как приложение</button>
         <button id="ui-settings-btn" style="display:none; margin-top:15px; width:100%;" class="btn-edit">⚙️ Тексты карточек и меню</button>
         <div id="ui-settings-panel" style="display:none; margin-top:10px; padding:10px; background:rgba(0,0,0,0.45); border:1px solid #00d4ff; border-radius:8px; font-size:12px;">
             <label style="color:#aaa;">Заголовок левого меню:</label>
@@ -2724,6 +2731,36 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
             showToast('Текст обновлён!');
             loadData();
         };
+             let deferredInstallPrompt = null;
+     window.addEventListener('beforeinstallprompt', (e) => {
+         e.preventDefault();
+         deferredInstallPrompt = e;
+     });
+
+     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+     if (isStandalone) {
+         const instBtn = document.getElementById('install-app-btn');
+         if (instBtn) instBtn.style.display = 'none';
+     }
+
+     document.getElementById('install-app-btn').onclick = async () => {
+         if (deferredInstallPrompt) {
+             deferredInstallPrompt.prompt();
+             await deferredInstallPrompt.userChoice;
+             deferredInstallPrompt = null;
+             return;
+         }
+         alert(
+             "📲 Как вынести Fast Travel на экран телефона:\n\n" +
+             "🍏 На iPhone (Safari):\n" +
+             "1. Откройте карту в Safari (если открыто внутри мессенджера — нажмите значок компаса/браузера).\n" +
+             "2. Нажмите «Поделиться» (квадрат со стрелкой вверх снизу).\n" +
+             "3. Выберите «На экран „Домой“» → «Добавить».\n\n" +
+             "🤖 На Android (Chrome / Яндекс):\n" +
+             "1. Нажмите три точки в правом верхнем углу.\n" +
+             "2. Выберите «Добавить на главный экран» или «Установить приложение»."
+         );
+     };
     </script>
 </body>
 </html>
