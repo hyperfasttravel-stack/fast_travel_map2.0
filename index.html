@@ -978,25 +978,12 @@
                 ? `border: 2px solid ${color}; box-shadow: 0 0 12px ${color}, inset 0 0 10px ${color}; background: radial-gradient(circle, rgba(255,255,255,0.38) 0%, ${color}44 55%, rgba(12,16,22,0.7) 80%);`
                 : `border: 2.5px solid ${color}; box-shadow: 0 0 14px ${color}, inset 0 0 12px ${color}; background: radial-gradient(circle, rgba(255,255,255,0.42) 0%, ${color}66 55%, rgba(12,16,22,0.75) 80%);`;
 
-            return L.divIcon({
+                       return L.divIcon({
                 className: 'custom-marker',
                 html: `<div style="width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;${ringStyle}">
                         <img src="logo.png" style="width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 0 3px #fff);" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:28px;height:28px;background:${color};border-radius:50%;border:2px solid #fff;\'></div>';" />
                        </div>`,
                 iconSize: [62, 62], iconAnchor: [31, 31], popupAnchor: [0, -31]
-            });
-        }
-
-            const ringStyle = hasRating
-                ? `border: 2.5px solid ${color}; box-shadow: 0 0 12px ${color}, inset 0 0 10px ${color}; background: radial-gradient(circle, ${color}55 0%, rgba(12,16,22,0.55) 72%);`
-                : `background: radial-gradient(circle, ${color}40 0%, transparent 72%);`;
-
-            return L.divIcon({
-                className: 'custom-marker',
-                html: `<div style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;${ringStyle}">
-                        <img src="logo.png" style="width:52px;height:52px;object-fit:contain;" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:28px;height:28px;background:${color};border-radius:50%;border:2px solid #fff;\'></div>';" />
-                       </div>`,
-                iconSize: [64, 64], iconAnchor: [32, 32], popupAnchor: [0, -32]
             });
         }
 
@@ -1164,7 +1151,8 @@
                 if (activeMarker.originalIcon) activeMarker.setIcon(activeMarker.originalIcon);
                 activeMarker = null;
             }
-            Object.entries(clusters).forEach(([cat, group]) => {
+            if (Object.keys(clusters).length > 0) {
+                categories.forEach(cat => {
                     if (clusters[cat]) {
                         if (selectedCategories.length === 0 || selectedCategories.includes(cat)) {
                             if (!map.hasLayer(clusters[cat])) map.addLayer(clusters[cat]);
