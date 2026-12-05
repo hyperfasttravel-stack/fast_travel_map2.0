@@ -1411,11 +1411,12 @@
     card_promo: '🔒 Секретные точки, разборы проезда и закрытый чат — в <span style="color:#00d4ff; font-weight:bold;">Клубе</span>',
     btn_promo: '⭐ Узнать про Клуб'
 };
+let sidebarTitleText = 'Маршруты и точки';
 try {
     const { data: cfgRows } = await db.from('bot_settings').select('key, value').like('key', 'ui_txt_%');
     if (cfgRows) {
         cfgRows.forEach(r => {
-            if (r.key === 'ui_txt_sidebar' && r.value) document.querySelector('#sidebar h2').innerText = r.value;
+            if (r.key === 'ui_txt_sidebar' && r.value) sidebarTitleText = r.value;
             if (r.key === 'ui_txt_route' && r.value) uiTexts.btn_route = r.value;
             if (r.key === 'ui_txt_yandex' && r.value) uiTexts.btn_yandex = r.value;
             if (r.key === 'ui_txt_promo' && r.value) uiTexts.card_promo = r.value;
@@ -1423,6 +1424,12 @@ try {
         });
     }
 } catch (e) {}
+const sbH2 = document.querySelector('#sidebar h2');
+if (sbH2) {
+    sbH2.innerHTML = isAdmin
+        ? `${sidebarTitleText} <span onclick="editUiText(event, 'ui_txt_sidebar', '${sidebarTitleText.replace(/'/g, "\\'")}', 'Заголовок меню')" style="cursor:pointer; font-size:15px;" title="Редактировать">✏️</span>`
+        : sidebarTitleText;
+}
             const [{ data, error }, { data: revData }] = await Promise.all([
                 db.from('locations').select('id, name, description, lat, lng, layer, is_premium, image_url, geometry_type, video_url, is_approved'),
                 db.from('point_reviews').select('location_id, rating').not('rating', 'is', null)
@@ -1508,13 +1515,25 @@ try {
                         ${descHtml}
                         ${imgHtml}
                         ${videoHtml}
-                        <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">${uiTexts.btn_route}</button>
-                        <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">${uiTexts.btn_yandex}</a>
+                        <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">
+                            ${uiTexts.btn_route}
+                            ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_route', '${uiTexts.btn_route.replace(/'/g, "\\'")}', 'Кнопка навигатора')" style="margin-left:6px; padding:1px 5px; background:rgba(0,0,0,0.45); border-radius:4px;">✏️</span>` : ''}
+                        </button>
+                        <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">
+                            ${uiTexts.btn_yandex}
+                            ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_yandex', '${uiTexts.btn_yandex.replace(/'/g, "\\'")}', 'Кнопка Яндекс Карт')" style="margin-left:6px; padding:1px 5px; background:rgba(0,0,0,0.45); border-radius:4px;">✏️</span>` : ''}
+                        </a>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
-                        ${(!isPremiumUser && !isAdmin) ? `
+                        ${(!isPremiumUser || isAdmin) ? `
                             <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(180, 0, 255, 0.14); border:1px solid rgba(180, 0, 255, 0.65); text-align:center;">
-                                <div style="font-size:12px; color:#e5b3ff; line-height:1.35; margin-bottom:6px;">${uiTexts.card_promo}</div>
-                                <button class="action-btn premium-btn" style="margin-top:0; padding:7px;" onclick="map.closePopup(); document.getElementById('club-modal').style.display='flex';">${uiTexts.btn_promo}</button>
+                                <div style="font-size:12px; color:#e5b3ff; line-height:1.35; margin-bottom:6px;">
+                                    ${uiTexts.card_promo}
+                                    ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_promo', '${uiTexts.card_promo.replace(/'/g, "\\'")}', 'Текст витрины Клуба')" style="cursor:pointer; margin-left:4px;">✏️</span>` : ''}
+                                </div>
+                                <button class="action-btn premium-btn" style="margin-top:0; padding:7px;" onclick="map.closePopup(); document.getElementById('club-modal').style.display='flex';">
+                                    ${uiTexts.btn_promo}
+                                    ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_promobtn', '${uiTexts.btn_promo.replace(/'/g, "\\'")}', 'Кнопка витрины Клуба')" style="margin-left:6px; padding:1px 5px; background:rgba(0,0,0,0.45); border-radius:4px;">✏️</span>` : ''}
+                                </button>
                             </div>
                         ` : ''}
                                              <div class="reviews-box" id="reviews-box-${loc.id}">
@@ -2696,6 +2715,15 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
     showToast('Тексты интерфейса сохранены!');
     loadData();
 };
+                window.editUiText = async (e, dbKey, currentVal, label) => {
+            if (e) { e.preventDefault(); e.stopPropagation(); }
+            if (!isAdmin) return;
+            const nextVal = prompt(`Изменить «${label}»:`, currentVal);
+            if (nextVal === null || !nextVal.trim()) return;
+            await db.from('bot_settings').upsert([{ key: dbKey, value: nextVal.trim() }]);
+            showToast('Текст обновлён!');
+            loadData();
+        };
     </script>
 </body>
 </html>
