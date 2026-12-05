@@ -749,7 +749,6 @@
         <div class="list-filters" id="list-filters-container"></div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
-        <button id="install-app-btn" class="action-btn btn-route" style="margin-top:12px;">📲 Установить карту как приложение</button>
         <button id="ui-settings-btn" style="display:none; margin-top:15px; width:100%;" class="btn-edit">⚙️ Тексты карточек и меню</button>
         <div id="ui-settings-panel" style="display:none; margin-top:10px; padding:10px; background:rgba(0,0,0,0.45); border:1px solid #00d4ff; border-radius:8px; font-size:12px;">
             <label style="color:#aaa;">Заголовок левого меню:</label>
@@ -1739,7 +1738,19 @@ if (sbH2) {
                 showToast(`Точка перенесена в раздел «${newLayer}»`);
                 map.closePopup();
                 loadData();
+            }            const urlParams = new URLSearchParams(window.location.search);
+            const urlLat = parseFloat(urlParams.get('lat'));
+            const urlLng = parseFloat(urlParams.get('lng'));
+            if (!isNaN(urlLat) && !isNaN(urlLng)) {
+                map.setView([urlLat, urlLng], 15);
+                urlParams.delete('lat');
+                urlParams.delete('lng');
+                const cleanSearch = urlParams.toString();
+                window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? '?' + cleanSearch : ''));
+            } else {
+                map.setView([53.195873, 50.100193], 10);
             }
+            
         };
 
         function renderList() {
@@ -1763,7 +1774,21 @@ if (sbH2) {
             }
 
             if (filtered.length === 0) {
-                container.innerHTML = '<p style="color:#aaa; font-size:14px; text-align:center; margin-top:20px;">В этом разделе пока нет точек.</p>';
+                if ((currentSidebarFilter === 'Клуб' || currentSidebarFilter === '⭐ Клуб') && !isPremiumUser && !isAdmin) {
+                    const clubTotal = allLocations.filter(l => l.is_premium && l.is_approved !== false).length;
+                    listEl.innerHTML = `
+                        <div style="margin-top:10px; padding:14px 12px; border-radius:12px; background:rgba(180, 0, 255, 0.14); border:1.5px solid rgba(180, 0, 255, 0.75); box-shadow:0 0 18px rgba(180, 0, 255, 0.25); text-align:center;">
+                            <div style="font-size:24px; margin-bottom:6px;">🔒</div>
+                            <div style="font-size:14px; font-weight:bold; color:#e5b3ff; margin-bottom:6px;">Секретные локации Клуба (${clubTotal} шт.)</div>
+                            <div style="font-size:12.5px; color:#ddd; line-height:1.45; margin-bottom:12px;">
+                                В этом разделе собраны закрытые точки без толп, подробные разборы проезда с фото/видео и доступ в закрытый чат.
+                            </div>
+                            <button class="action-btn premium-btn" style="margin-top:0; padding:10px;" onclick="document.getElementById('club-modal').style.display='flex';">⭐ Открыть доступ в Клуб</button>
+                        </div>
+                    `;
+                } else {
+                    listEl.innerHTML = '<div style="color:#888; font-size:13px; text-align:center; padding:20px 0;">В этом разделе пока нет точек.</div>';
+                }
                 return;
             }
 
