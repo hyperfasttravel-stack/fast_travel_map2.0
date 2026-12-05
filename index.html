@@ -641,6 +641,60 @@
             animation: cyanPulseStrong 2.6s infinite !important;
             -webkit-animation: cyanPulseStrong 2.6s infinite !important;
         }
+                /* === ЕДИНЫЙ ПОЛУПРОЗРАЧНЫЙ НЕОНОВЫЙ СТИЛЬ ВСЕХ КНОПОК (БЕЗ СВЕТОФОРА) === */
+        .action-btn,
+        .login-box button,
+        #club-modal button,
+        .floating-form button[type="submit"],
+        #edit-save,
+        #form-save {
+            background: rgba(0, 212, 255, 0.14) !important;
+            color: #e6f9ff !important;
+            border: 1.5px solid rgba(0, 212, 255, 0.65) !important;
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.2) !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+        }
+        .action-btn:active,
+        .login-box button:active,
+        #club-modal button:active {
+            transform: scale(0.97) !important;
+        }
+        /* Акцентные оттенки в том же прозрачном стиле */
+        .btn-route, #btn-user, #club-chat-btn {
+            background: rgba(0, 212, 255, 0.22) !important;
+            color: #00e5ff !important;
+            border-color: #00d4ff !important;
+            box-shadow: 0 0 14px rgba(0, 212, 255, 0.35) !important;
+        }
+        .premium-btn, #btn-login-club, #club-activate-btn {
+            background: rgba(180, 0, 255, 0.2) !important;
+            color: #eab3ff !important;
+            border-color: #b400ff !important;
+            box-shadow: 0 0 14px rgba(180, 0, 255, 0.35) !important;
+        }
+        .btn-pay {
+            background: rgba(255, 193, 7, 0.18) !important;
+            color: #ffd54f !important;
+            border-color: rgba(255, 193, 7, 0.75) !important;
+            box-shadow: 0 0 14px rgba(255, 193, 7, 0.3) !important;
+        }
+        .btn-yandex, .btn-edit {
+            background: rgba(255, 204, 0, 0.14) !important;
+            color: #ffe066 !important;
+            border-color: rgba(255, 204, 0, 0.6) !important;
+        }
+        .delete-btn, #club-close-btn {
+            background: rgba(255, 77, 77, 0.14) !important;
+            color: #ff8a80 !important;
+            border-color: rgba(255, 77, 77, 0.55) !important;
+        }
+        .btn-share, .btn-move, #btn-admin {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #e0e6ed !important;
+            border-color: rgba(255, 255, 255, 0.35) !important;
+        }
     </style>
 
 </head>
@@ -651,9 +705,9 @@
         <div class="login-box">
             <h2>Fast Travel Map</h2>
             <p>Выберите режим работы с картой</p>
-            <button class="btn-user" id="btn-user">👀 Зритель (Бесплатный просмотр)</button>
-            <button class="btn-admin" id="btn-login-club" style="background:#8a00c2; margin-top:8px;">⭐ Участник Клуба</button>
-            <button class="btn-admin" id="btn-admin" style="background:#333; border:1px solid #00d4ff; color:#00d4ff; margin-top:8px;">🛠 Войти как Админ</button>
+             <button class="btn-user" id="btn-user">👀 Смотреть маршруты</button>
+             <button class="btn-club-login" id="btn-login-club">⭐ Участник Клуба</button>
+             <button class="btn-admin" id="btn-admin">🛠 Войти как Админ</button>
             
             <div id="club-login-form" style="display:none; margin-top:10px;">
                 <input type="password" id="login-club-pass" placeholder="Пароль участника Клуба">
@@ -743,24 +797,45 @@
         <button id="edit-cancel" style="background:#444; color:white;">Отмена</button>
     </div>
 
-    <div id="club-modal">
-        <div class="modal-content">
-            <h3>Клуб Fast Travel</h3>
-            <p style="text-align:left; font-size:13px; color:#ccc;">
-                <b>Базовые точки и маршруты — бесплатно навсегда.</b><br><br>
-                <b>Что даёт подписка (500 ₽/мес):</b><br>
-                • Доступ к <b>секретным локациям</b>, которых нет в открытом доступе.<br>
-                • Проверенные маршруты с фото и видео (в Telegram и MAX).<br>
-                • Возможность предлагать свои места (мы проверим и добавим).
-            </p>
-            <p style="font-size:13px; color:#ffaa00; font-weight:bold;">Стоимость: 500 ₽/мес</p>
-            <input type="password" id="club-password-input" placeholder="Введи пароль доступа">
-            <button id="club-activate-btn">Активировать</button>
-            <button id="club-chat-btn" style="display:none; background:linear-gradient(135deg, #00d4ff 0%, #0088cc 100%); color:#10141a; margin-top:10px;">💬 Перейти в закрытый чат Клуба (MAX)</button>
-            <button class="btn-pay" id="btn-pay">Оплатить 500 ₽</button>
-            <button id="club-close-btn" style="background:#444; margin-top:5px;">Закрыть</button>
-        </div>
-    </div>
+ <div id="club-modal">
+     <div class="modal-content" style="max-height:85vh; overflow-y:auto;">
+         <h2 id="club-ui-title" style="color:#d580ff; margin-top:0;">Клуб Fast Travel</h2>
+         <div id="club-ui-desc" style="font-size:14px; line-height:1.5; color:#ddd; text-align:left;">
+             <b>Открытые маршруты доступны всем на карте.</b><br><br>
+             <b>Что открывает подписка на Клуб:</b><br>
+             • <b>Секретные локации</b> без толп туристов, скрытые от общего поиска.<br>
+             • <b>Подробные разборы проезда</b> с фото и видеообзорами прямо в карточках.<br>
+             • <b>Закрытый чат участников</b> для обсуждения дорог и совместных выездов.<br>
+             • <b>Возможность добавлять свои точки</b> и загружать фотоотчёты.
+         </div>
+         <div id="club-ui-price" style="font-size:16px; font-weight:bold; color:#ffd54f; margin:14px 0;">Стоимость: 500 ₽/мес</div>
+
+         <div id="club-guest-controls">
+             <input type="password" id="club-password-input" placeholder="Введи пароль доступа">
+             <button id="club-activate-btn">Активировать доступ</button>
+             <button class="btn-pay" id="btn-pay">💳 Оплатить 500 ₽</button>
+         </div>
+
+         <button id="club-chat-btn" style="display:none; margin-top:8px;">💬 Перейти в закрытый чат Клуба</button>
+
+         <button id="club-edit-toggle-btn" style="display:none; margin-top:8px;" class="btn-edit">✏️ Редактировать окно и кнопки</button>
+         <div id="club-admin-editor" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.2); text-align:left;">
+             <label style="font-size:11px; color:#aaa;">Заголовок:</label>
+             <input type="text" id="ed-club-title">
+             <label style="font-size:11px; color:#aaa;">Описание преимуществ (поддерживает &lt;br&gt; и &lt;b&gt;):</label>
+             <textarea id="ed-club-desc" rows="5" style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; background:#14181e; color:#fff; border:1px solid #555; font-size:12px;"></textarea>
+             <label style="font-size:11px; color:#aaa;">Строка цены:</label>
+             <input type="text" id="ed-club-price">
+             <label style="font-size:11px; color:#aaa;">Текст кнопки оплаты:</label>
+             <input type="text" id="ed-club-paybtn">
+             <label style="font-size:11px; color:#aaa;">Текст кнопки чата:</label>
+             <input type="text" id="ed-club-chatbtn">
+             <button id="ed-club-save-btn" class="btn-route" style="margin-top:6px;">💾 Сохранить оформление</button>
+         </div>
+
+         <button id="club-close-btn" style="margin-top:8px;">Закрыть</button>
+     </div>
+ </div>
         <div id="lightbox-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:99999; flex-direction:column; justify-content:center; align-items:center; touch-action:pan-y;">
         <button id="lb-close" style="position:absolute; top:15px; right:15px; background:#222; color:#fff; border:1px solid #555; border-radius:50%; width:42px; height:42px; font-size:22px; cursor:pointer; z-index:2;">✕</button>
         <div id="lb-counter" style="position:absolute; top:22px; left:20px; color:#ccc; font-size:14px;">1 / 1</div>
@@ -888,16 +963,29 @@
             iconSize: [68, 68], iconAnchor: [34, 34], popupAnchor: [0, -34]
         });
         function getRatedMarkerIcon(isPrem, avgRating) {
-            let color = isPrem ? '#b400ff' : '#00d4ff'; // По умолчанию: фиолетовый (Клуб) или голубой (обычная)
-            let hasRating = false;
+            let color = isPrem ? '#d500f9' : '#00e5ff'; // Яркий неон для точек без оценки
+            let isDefault = true;
 
             if (avgRating !== null && avgRating !== undefined && !isNaN(avgRating)) {
-                hasRating = true;
-                if (avgRating < 2.5) color = '#ff4d4d';       // Красный — ехать не стоит
-                else if (avgRating < 3.5) color = '#ffffff';  // Белый — средне
-                else if (avgRating < 4.3) color = '#00e676';  // Зелёный — хорошо
-                else color = '#ffd700';                       // Золотой — топ-место
+                isDefault = false;
+                if (avgRating < 2.5) color = '#ff3d00';       // Красный
+                else if (avgRating < 3.5) color = '#ffffff';  // Белый
+                else if (avgRating < 4.3) color = '#00e676';  // Зелёный
+                else color = '#ffd700';                       // Золотой
             }
+
+            const ringStyle = isDefault
+                ? `border: 2px solid ${color}; box-shadow: 0 0 12px ${color}, inset 0 0 10px ${color}; background: radial-gradient(circle, rgba(255,255,255,0.38) 0%, ${color}44 55%, rgba(12,16,22,0.7) 80%);`
+                : `border: 2.5px solid ${color}; box-shadow: 0 0 14px ${color}, inset 0 0 12px ${color}; background: radial-gradient(circle, rgba(255,255,255,0.42) 0%, ${color}66 55%, rgba(12,16,22,0.75) 80%);`;
+
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;${ringStyle}">
+                        <img src="logo.png" style="width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 0 3px #fff);" onerror="this.style.display='none'; this.parentNode.innerHTML='<div style=\'width:28px;height:28px;background:${color};border-radius:50%;border:2px solid #fff;\'></div>';" />
+                       </div>`,
+                iconSize: [62, 62], iconAnchor: [31, 31], popupAnchor: [0, -31]
+            });
+        }
 
             const ringStyle = hasRating
                 ? `border: 2.5px solid ${color}; box-shadow: 0 0 12px ${color}, inset 0 0 10px ${color}; background: radial-gradient(circle, ${color}55 0%, rgba(12,16,22,0.55) 72%);`
@@ -1070,10 +1158,13 @@
             });
         }
 
-                function rebuildMapLayers() {
-            // Если слои уже созданы, просто обновляем их видимость
-            if (Object.keys(clusters).length > 0) {
-                categories.forEach(cat => {
+        function rebuildMapLayers() {
+            map.closePopup();
+            if (activeMarker) {
+                if (activeMarker.originalIcon) activeMarker.setIcon(activeMarker.originalIcon);
+                activeMarker = null;
+            }
+            Object.entries(clusters).forEach(([cat, group]) => {
                     if (clusters[cat]) {
                         if (selectedCategories.length === 0 || selectedCategories.includes(cat)) {
                             if (!map.hasLayer(clusters[cat])) map.addLayer(clusters[cat]);
@@ -1760,8 +1851,13 @@
             document.getElementById('bottom-right-controls').style.display = 'flex';
             updateRoleBadge();
 
-            const chatBtn = document.getElementById('club-chat-btn');
-            if (chatBtn) chatBtn.style.display = (isAdmin || isPremiumUser) ? 'block' : 'none';
+         const chatBtn = document.getElementById('club-chat-btn');
+         const guestCtrls = document.getElementById('club-guest-controls');
+         const editToggleBtn = document.getElementById('club-edit-toggle-btn');
+         if (chatBtn) chatBtn.style.display = (isAdmin || isPremiumUser) ? 'block' : 'none';
+         if (guestCtrls) guestCtrls.style.display = (isPremiumUser && !isAdmin) ? 'none' : 'block';
+         if (editToggleBtn) editToggleBtn.style.display = isAdmin ? 'block' : 'none';
+         loadClubModalConfig();
 
             if (isAdmin) {
                 document.getElementById('add-point-btn').style.display = 'flex';
@@ -2505,6 +2601,47 @@
          await query;
          showToast('Отзыв удалён');
          loadPointReviews(locId);
+     };
+             async function loadClubModalConfig() {
+         try {
+             const { data } = await db.from('bot_settings').select('key, value').like('key', 'club_ui_%');
+             if (!data) return;
+             const cfg = {};
+             data.forEach(r => cfg[r.key] = r.value);
+             if (cfg.club_ui_title) document.getElementById('club-ui-title').innerText = cfg.club_ui_title;
+             if (cfg.club_ui_desc) document.getElementById('club-ui-desc').innerHTML = cfg.club_ui_desc;
+             if (cfg.club_ui_price) document.getElementById('club-ui-price').innerText = cfg.club_ui_price;
+             if (cfg.club_ui_paybtn) document.getElementById('btn-pay').innerText = cfg.club_ui_paybtn;
+             if (cfg.club_ui_chatbtn) document.getElementById('club-chat-btn').innerText = cfg.club_ui_chatbtn;
+         } catch (e) {}
+     }
+
+     document.getElementById('club-edit-toggle-btn').onclick = () => {
+         const ed = document.getElementById('club-admin-editor');
+         const isOpen = ed.style.display === 'block';
+         if (!isOpen) {
+             document.getElementById('ed-club-title').value = document.getElementById('club-ui-title').innerText;
+             document.getElementById('ed-club-desc').value = document.getElementById('club-ui-desc').innerHTML.trim();
+             document.getElementById('ed-club-price').value = document.getElementById('club-ui-price').innerText;
+             document.getElementById('ed-club-paybtn').value = document.getElementById('btn-pay').innerText;
+             document.getElementById('ed-club-chatbtn').value = document.getElementById('club-chat-btn').innerText;
+         }
+         ed.style.display = isOpen ? 'none' : 'block';
+     };
+
+     document.getElementById('ed-club-save-btn').onclick = async () => {
+         if (!isAdmin) return;
+         const rows = [
+             { key: 'club_ui_title', value: document.getElementById('ed-club-title').value.trim() },
+             { key: 'club_ui_desc', value: document.getElementById('ed-club-desc').value.trim() },
+             { key: 'club_ui_price', value: document.getElementById('ed-club-price').value.trim() },
+             { key: 'club_ui_paybtn', value: document.getElementById('ed-club-paybtn').value.trim() },
+             { key: 'club_ui_chatbtn', value: document.getElementById('ed-club-chatbtn').value.trim() }
+         ];
+         await db.from('bot_settings').upsert(rows);
+         await loadClubModalConfig();
+         document.getElementById('club-admin-editor').style.display = 'none';
+         showToast('Оформление окна Клуба сохранено!');
      };
     </script>
 </body>
