@@ -1800,7 +1800,6 @@ if (sbH2) {
 
             const { error } = await db.from('locations').update({ layer: newLayer, is_premium: false }).eq('id', id);
             if (error) {
-            if (error) {
                 showToast('Ошибка переноса: ' + error.message, true);
             } else {
                 showToast(`Точка перенесена в раздел «${newLayer}»`);
