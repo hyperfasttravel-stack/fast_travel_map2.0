@@ -1648,7 +1648,7 @@ if (sbH2) {
                      <div style="font-size:11px; color:#aaa; margin-bottom:4px;">Раздел: ${loc.layer || 'Другое'}</div>
                      <div class="social-bar" id="social-bar-${loc.id}" style="flex-direction:column; align-items:stretch; gap:6px;">
                          <div style="display:flex; justify-content:space-between; align-items:center;">
-                             <span>⭐ <b style="display:inline; font-size:12px; color:#ffca28;" id="rating-val-${loc.id}">—</b> &nbsp;|&nbsp; 👣 <span id="visit-cnt-${loc.id}">0</span></span>
+                             <span style="white-space:nowrap;">⭐ <strong style="color:#ffca28;" id="rating-val-${loc.id}">—</strong> &nbsp;|&nbsp; 👣 <strong style="color:#69f0ae;" id="visit-cnt-${loc.id}">0</strong></span>
                              <button class="visit-btn" id="visit-btn-${loc.id}" onclick="markVisited(${loc.id})">👣 Я здесь был</button>
                          </div>
                          <div id="season-pass-info-${loc.id}" style="font-size:11px; color:#b8eaff; border-top:1px solid rgba(0,212,255,0.2); padding-top:4px;">Проходимость: пока нет отметок</div>
@@ -2672,7 +2672,7 @@ if (sbH2) {
          const vid = getVisitorId();
          const ratings = data.filter(r => r.rating);
          const avg = ratings.length ? (ratings.reduce((s, r) => s + r.rating, 0) / ratings.length).toFixed(1) : '—';
-         const visits = data.filter(r => r.visited).length;
+         const visits = new Set(data.filter(r => r.visited).map(r => r.visitor_id)).size;
          const iVisited = data.some(r => r.visitor_id === vid && r.visited);
 
             const rEl = document.getElementById(`rating-val-${locId}`);
@@ -2680,7 +2680,7 @@ if (sbH2) {
             const vBtn = document.getElementById(`visit-btn-${locId}`);
             if (rEl) rEl.innerText = ratings.length ? `${avg} (${ratings.length})` : 'Нет оценок';
             if (vEl) vEl.innerText = visits;
-
+...
             const passEl = document.getElementById(`season-pass-info-${locId}`);
             if (passEl) {
                 const vRows = data.filter(r => r.vehicle_type && r.season_name);
@@ -2692,7 +2692,7 @@ if (sbH2) {
                         const k = `${r.season_name}: ${r.vehicle_type}`;
                         grouped[k] = (grouped[k] || 0) + 1;
                     });
-                    passEl.innerHTML = '🧭 ' + Object.entries(grouped).map(([k, cnt]) => `<b>${k}</b> (${cnt})`).join(' &nbsp;•&nbsp; ');
+                    passEl.innerHTML = '🧭 ' + Object.entries(grouped).map(([k, cnt]) => `<strong style="color:#fff;">${k}</strong> (${cnt})`).join(' &nbsp;•&nbsp; ');
                 }
             }
 
@@ -3018,7 +3018,7 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
             }
             const vid = getVisitorId();
             const season = selectedPassSeasons[locId] || getCurrentSeasonName();
-            await db.from('point_reviews').delete().eq('location_id', locId).eq('visitor_id', vid).eq('season_name', season).not('vehicle_type', 'is', null);
+            await db.from('point_reviews').delete().eq('location_id', locId).eq('visitor_id', vid).not('vehicle_type', 'is', null);
             const { error } = await db.from('point_reviews').insert([{
                 location_id: locId,
                 visitor_id: vid,
