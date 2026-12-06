@@ -747,6 +747,12 @@
         <button id="import-kml-btn">📥 Загрузить точки из файла (.kml)</button>
         <input type="file" id="kml-file-input" accept=".kml,.xml" style="display:none;">
         <div class="list-filters" id="list-filters-container"></div>
+        <div id="rating-filter-bar" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+            <button type="button" class="r-filter-btn" onclick="setRatingFilter('all', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00d4ff; background:rgba(0,212,255,0.25); color:#fff; font-weight:bold; cursor:pointer;">Все оценки</button>
+            <button type="button" class="r-filter-btn" onclick="setRatingFilter('gold', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ffd700; background:rgba(255,215,0,0.12); color:#ffd700; cursor:pointer;">🏆 ТОП</button>
+            <button type="button" class="r-filter-btn" onclick="setRatingFilter('green', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; cursor:pointer;">✅ На 1 раз</button>
+            <button type="button" class="r-filter-btn" onclick="setRatingFilter('red', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ff4d4d; background:rgba(255,77,77,0.12); color:#ff8a80; cursor:pointer;">⛔ Не стоит</button>
+        </div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
         <div id="sidebar-club-promo" style="display:none; margin-top:10px; padding:14px 12px; border-radius:12px; background:rgba(180, 0, 255, 0.14); border:1.5px solid rgba(180, 0, 255, 0.75); box-shadow:0 0 18px rgba(180, 0, 255, 0.25); text-align:center;">
@@ -885,6 +891,7 @@
             </div>
         </div>
         <div class="nav-info" id="nav-stats">Расчёт маршрута...</div>
+        <button id="toggle-nav-markers-btn" onclick="toggleNavOtherMarkers()" style="width:100%; padding:7px; border-radius:8px; border:1px solid #00d4ff; background:rgba(0,212,255,0.14); color:#00e5ff; font-size:12px; font-weight:bold; cursor:pointer;">👁 Скрыть остальные точки</button>
     </div>
         <div id="move-marker-bar" style="display:none; position:fixed; bottom:85px; left:50%; transform:translateX(-50%); z-index:4500; background:rgba(12,16,22,0.88); backdrop-filter:blur(14px); border:1.5px solid #00d4ff; border-radius:14px; padding:12px 16px; box-shadow:0 8px 25px rgba(0,0,0,0.85); text-align:center; width:max-content; max-width:90vw;">
         <div style="color:#fff; font-size:13px; margin-bottom:8px;">Перетащи иконку или кликни по карте</div>
@@ -968,6 +975,43 @@
         var markerStore = {}; 
         var allLocations = [];
         var editPhotoList = [];
+        var currentRatingFilter = 'all';
+        var hideOtherMarkersInNav = false;
+
+        window.setRatingFilter = (tier, btn) => {
+            currentRatingFilter = tier;
+            document.querySelectorAll('.r-filter-btn').forEach(b => {
+                b.style.boxShadow = 'none';
+                b.style.fontWeight = 'normal';
+            });
+            if (btn) {
+                btn.style.boxShadow = '0 0 10px currentColor';
+                btn.style.fontWeight = 'bold';
+            }
+            loadData();
+        };
+
+        window.toggleNavOtherMarkers = () => {
+            hideOtherMarkersInNav = !hideOtherMarkersInNav;
+            const btn = document.getElementById('toggle-nav-markers-btn');
+            if (hideOtherMarkersInNav) {
+                Object.values(clusters).forEach(c => { if (map.hasLayer(c)) map.removeLayer(c); });
+                if (btn) {
+                    btn.innerText = '👁 Показать все точки';
+                    btn.style.background = 'rgba(0, 230, 118, 0.2)';
+                    btn.style.borderColor = '#00e676';
+                    btn.style.color = '#69f0ae';
+                }
+            } else {
+                rebuildMapLayers();
+                if (btn) {
+                    btn.innerText = '👁 Скрыть остальные точки';
+                    btn.style.background = 'rgba(0, 212, 255, 0.14)';
+                    btn.style.borderColor = '#00d4ff';
+                    btn.style.color = '#00e5ff';
+                }
+            }
+        };
 
         var customIcon = L.divIcon({
             className: 'custom-marker',
@@ -1242,6 +1286,10 @@
                         });
                     }
                 });
+                params.delete('lat');
+                params.delete('lng');
+                const cleanSearch = params.toString();
+                window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? '?' + cleanSearch : ''));
             }
         }
 
@@ -1361,6 +1409,7 @@
         }
 
         function stopLiveNavigation() {
+            if (hideOtherMarkersInNav) toggleNavOtherMarkers();
             if (navWatchId !== null) {
                 navigator.geolocation.clearWatch(navWatchId);
                 navWatchId = null;
@@ -1463,10 +1512,20 @@ if (sbH2) {
 
             Object.values(clusters).forEach(c => c.clearLayers());
             markerStore = {};
-            allLocations = data;
+            const filteredData = data.filter(loc => {
+                if (currentRatingFilter === 'all') return true;
+                const r = ratingMap[loc.id];
+                if (!r || !r.cnt) return false;
+                const avg = r.sum / r.cnt;
+                if (currentRatingFilter === 'gold') return avg >= 4.3;
+                if (currentRatingFilter === 'green') return avg >= 3.5 && avg < 4.3;
+                if (currentRatingFilter === 'red') return avg < 2.5;
+                return true;
+            });
+            allLocations = filteredData;
             var count = 0;
 
-            data.forEach(loc => {
+            filteredData.forEach(loc => {
                 if (loc.geometry_type === 'LineString') return;
                 if (loc.is_approved === false && !isAdmin) return;
                 if (loc.is_premium && !isPremiumUser && !isAdmin) return;
@@ -1741,24 +1800,13 @@ if (sbH2) {
 
             const { error } = await db.from('locations').update({ layer: newLayer, is_premium: false }).eq('id', id);
             if (error) {
+            if (error) {
                 showToast('Ошибка переноса: ' + error.message, true);
             } else {
                 showToast(`Точка перенесена в раздел «${newLayer}»`);
                 map.closePopup();
                 loadData();
-            }            const urlParams = new URLSearchParams(window.location.search);
-            const urlLat = parseFloat(urlParams.get('lat'));
-            const urlLng = parseFloat(urlParams.get('lng'));
-            if (!isNaN(urlLat) && !isNaN(urlLng)) {
-                map.setView([urlLat, urlLng], 15);
-                urlParams.delete('lat');
-                urlParams.delete('lng');
-                const cleanSearch = urlParams.toString();
-                window.history.replaceState({}, '', window.location.pathname + (cleanSearch ? '?' + cleanSearch : ''));
-            } else {
-                map.setView([53.195873, 50.100193], 10);
             }
-            
         };
 
         function renderList() {
@@ -1782,12 +1830,11 @@ if (sbH2) {
             }
 
             if (filtered.length === 0) {
-                if ((currentSidebarFilter === 'Клуб' || currentSidebarFilter === '⭐ Клуб') && !isPremiumUser && !isAdmin) {
-                    const clubTotal = allLocations.filter(l => l.is_premium && l.is_approved !== false).length;
-                    listEl.innerHTML = `
+                if (selectedCategories.includes('premium') && !isPremiumUser && !isAdmin) {
+                    container.innerHTML = `
                         <div style="margin-top:10px; padding:14px 12px; border-radius:12px; background:rgba(180, 0, 255, 0.14); border:1.5px solid rgba(180, 0, 255, 0.75); box-shadow:0 0 18px rgba(180, 0, 255, 0.25); text-align:center;">
                             <div style="font-size:24px; margin-bottom:6px;">🔒</div>
-                            <div style="font-size:14px; font-weight:bold; color:#e5b3ff; margin-bottom:6px;">Секретные локации Клуба (${clubTotal} шт.)</div>
+                            <div style="font-size:14px; font-weight:bold; color:#e5b3ff; margin-bottom:6px;">Секретные локации Клуба</div>
                             <div style="font-size:12.5px; color:#ddd; line-height:1.45; margin-bottom:12px;">
                                 В этом разделе собраны закрытые точки без толп, подробные разборы проезда с фото/видео и доступ в закрытый чат.
                             </div>
@@ -1795,7 +1842,7 @@ if (sbH2) {
                         </div>
                     `;
                 } else {
-                    listEl.innerHTML = '<div style="color:#888; font-size:13px; text-align:center; padding:20px 0;">В этом разделе пока нет точек.</div>';
+                    container.innerHTML = '<div style="color:#888; font-size:13px; text-align:center; padding:20px 0;">В этом разделе пока нет точек.</div>';
                 }
                 return;
             }
@@ -2637,6 +2684,17 @@ if (sbH2) {
 
      window.submitReview = async (locId) => {
          const vid = getVisitorId();
+         const lastPostTs = parseInt(localStorage.getItem('ft_last_review_ts') || '0', 10);
+         if (!isAdmin && Date.now() - lastPostTs < 60000) {
+             const waitSec = Math.ceil((60000 - (Date.now() - lastPostTs)) / 1000);
+             showToast(`Подождите ${waitSec} сек. перед следующим отзывом`, true);
+             return;
+         }
+         const { data: dupCheck } = await db.from('point_reviews').select('id').eq('location_id', locId).eq('visitor_id', vid).not('rating', 'is', null);
+         if (dupCheck && dupCheck.length > 0) {
+             showToast('Вы уже оставили отзыв на эту точку (удалите его ✖, чтобы изменить)', true);
+             return;
+         }
          const nameVal = (document.getElementById(`rev-name-${locId}`).value || '').trim() || 'Путешественник';
          const textVal = (document.getElementById(`rev-text-${locId}`).value || '').trim();
          const ratingVal = currentReviewRatings[locId] || 5;
@@ -2671,6 +2729,7 @@ if (sbH2) {
              document.getElementById(`rev-text-${locId}`).value = '';
              if (photoInp) photoInp.value = '';
              showToast('Спасибо за отзыв!');
+             localStorage.setItem('ft_last_review_ts', String(Date.now()));
              loadPointReviews(locId);
          }
      };
