@@ -752,6 +752,12 @@
             <button type="button" class="r-filter-btn" onclick="setRatingFilter('gold', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ffd700; background:rgba(255,215,0,0.12); color:#ffd700; cursor:pointer;">🏆 ТОП</button>
             <button type="button" class="r-filter-btn" onclick="setRatingFilter('green', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; cursor:pointer;">✅ На 1 раз</button>
             <button type="button" class="r-filter-btn" onclick="setRatingFilter('red', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ff4d4d; background:rgba(255,77,77,0.12); color:#ff8a80; cursor:pointer;">⛔ Не стоит</button>
+        <div id="rating-filter-bar" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+            <button type="button" class="r-filter-btn" data-tier="all" onclick="setRatingFilter('all', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00d4ff; background:rgba(0,212,255,0.25); color:#fff; font-weight:bold; cursor:pointer;">Все</button>
+            <button type="button" class="r-filter-btn" data-tier="gold" onclick="setRatingFilter('gold', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ffd700; background:rgba(255,215,0,0.12); color:#ffd700; opacity:0.6; cursor:pointer;">🏆 ТОП</button>
+            <button type="button" class="r-filter-btn" data-tier="green" onclick="setRatingFilter('green', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; opacity:0.6; cursor:pointer;">✅ На 1 раз</button>
+            <button type="button" class="r-filter-btn" data-tier="red" onclick="setRatingFilter('red', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ff4d4d; background:rgba(255,77,77,0.12); color:#ff8a80; opacity:0.6; cursor:pointer;">⛔ Не стоит</button>
+        </div>
         </div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
@@ -889,9 +895,13 @@
                 <button class="nav-icon-btn" id="nav-recenter-btn" style="display:none;" title="Вернуть камеру на меня">🎯 Я</button>
                 <button class="nav-close-btn" id="nav-stop-btn" title="Завершить маршрут">✖</button>
             </div>
-        </div>
-        <div class="nav-info" id="nav-stats">Расчёт маршрута...</div>
-        <button id="toggle-nav-markers-btn" onclick="toggleNavOtherMarkers()" style="width:100%; padding:7px; border-radius:8px; border:1px solid #00d4ff; background:rgba(0,212,255,0.14); color:#00e5ff; font-size:12px; font-weight:bold; cursor:pointer;">👁 Скрыть остальные точки</button>
+    </div>
+         <div class="nav-info" id="nav-stats">Расчёт маршрута...</div>
+         <div id="nav-stops-summary" style="font-size:11.5px; color:#b8eaff; background:rgba(0,0,0,0.4); border:1px solid rgba(0,212,255,0.3); border-radius:8px; padding:6px 8px; line-height:1.4; max-height:68px; overflow-y:auto;"></div>
+         <div style="display:flex; gap:6px;">
+             <button id="toggle-nav-markers-btn" onclick="toggleNavOtherMarkers()" style="flex:1; padding:7px; border-radius:8px; border:1px solid #00d4ff; background:rgba(0,212,255,0.14); color:#00e5ff; font-size:12px; font-weight:bold; cursor:pointer;">👁 Скрыть остальные точки</button>
+             <button id="undo-route-stop-btn" onclick="removeLastRouteStop()" style="display:none; padding:7px 10px; border-radius:8px; border:1px solid #ffaa00; background:rgba(255,170,0,0.15); color:#ffd54f; font-size:12px; font-weight:bold; cursor:pointer;" title="Убрать последнюю точку">↩</button>
+    </div>
     </div>
         <div id="move-marker-bar" style="display:none; position:fixed; bottom:85px; left:50%; transform:translateX(-50%); z-index:4500; background:rgba(12,16,22,0.88); backdrop-filter:blur(14px); border:1.5px solid #00d4ff; border-radius:14px; padding:12px 16px; box-shadow:0 8px 25px rgba(0,0,0,0.85); text-align:center; width:max-content; max-width:90vw;">
         <div style="color:#fff; font-size:13px; margin-bottom:8px;">Перетащи иконку или кликни по карте</div>
@@ -975,19 +985,28 @@
         var markerStore = {}; 
         var allLocations = [];
         var editPhotoList = [];
-        var currentRatingFilter = 'all';
+        var selectedRatings = [];
         var hideOtherMarkersInNav = false;
+        var routeStops = []; // { lat, lng, name }
+        var routeWaypointLayer = L.layerGroup().addTo(map);
 
         window.setRatingFilter = (tier, btn) => {
-            currentRatingFilter = tier;
-            document.querySelectorAll('.r-filter-btn').forEach(b => {
-                b.style.boxShadow = 'none';
-                b.style.fontWeight = 'normal';
-            });
-            if (btn) {
-                btn.style.boxShadow = '0 0 10px currentColor';
-                btn.style.fontWeight = 'bold';
+            if (tier === 'all') {
+                selectedRatings = [];
+            } else {
+                if (selectedRatings.includes(tier)) {
+                    selectedRatings = selectedRatings.filter(t => t !== tier);
+                } else {
+                    selectedRatings.push(tier);
+                }
             }
+            document.querySelectorAll('.r-filter-btn').forEach(b => {
+                const bTier = b.getAttribute('data-tier');
+                const isActive = (bTier === 'all' && selectedRatings.length === 0) || selectedRatings.includes(bTier);
+                b.style.boxShadow = isActive ? '0 0 12px currentColor' : 'none';
+                b.style.fontWeight = isActive ? 'bold' : 'normal';
+                b.style.opacity = isActive ? '1' : '0.6';
+            });
             loadData();
         };
 
@@ -1408,30 +1427,77 @@
             );
         }
 
-        function stopLiveNavigation() {
-            if (hideOtherMarkersInNav) toggleNavOtherMarkers();
-            if (navWatchId !== null) {
-                navigator.geolocation.clearWatch(navWatchId);
-                navWatchId = null;
-            }
-            if (routingControl) {
-                map.removeControl(routingControl);
-                routingControl = null;
-            }
-            if (navWakeLock) {
-                try { navWakeLock.release(); } catch (e) {}
-                navWakeLock = null;
-            }
-            routePoints = [];
-            document.getElementById('nav-panel').style.display = 'none';
-            document.getElementById('clear-route-btn').style.display = 'none';
-        }
+     function updateRouteWaypointsUI() {
+         routeWaypointLayer.clearLayers();
+         routeStops.forEach((st, idx) => {
+             const numIcon = L.divIcon({
+                 className: 'route-num-pin',
+                 html: `<div style="width:32px; height:32px; border-radius:50%; background:#00d4ff; color:#0b0f14; border:2.5px solid #ffffff; box-shadow:0 0 14px #00d4ff; font-weight:900; font-size:15px; display:flex; align-items:center; justify-content:center;">${idx + 1}</div>`,
+                 iconSize: [32, 32],
+                 iconAnchor: [16, 16]
+             });
+             L.marker([st.lat, st.lng], { icon: numIcon, zIndexOffset: 2000 })
+                 .bindTooltip(`${idx + 1}. ${st.name}`, { direction: 'top' })
+                 .addTo(routeWaypointLayer);
+         });
 
-        function addToRoute(lat, lng) {
-            routePoints.push(L.latLng(lat, lng));
-            startLiveNavigation(true);
-            showToast(routePoints.length > 1 ? 'Точка добавлена в маршрут!' : 'Навигатор запущен!');
-        }
+         const sumEl = document.getElementById('nav-stops-summary');
+         const undoBtn = document.getElementById('undo-route-stop-btn');
+         if (sumEl) {
+             sumEl.innerHTML = routeStops.length > 0
+                 ? '🚩 ' + routeStops.map((s, i) => `<b>${i + 1}.</b> ${s.name}`).join(' &nbsp;→&nbsp; ')
+                 : '';
+         }
+         if (undoBtn) {
+             undoBtn.style.display = routeStops.length > 1 ? 'inline-block' : 'none';
+         }
+
+         // Обновляем надпись на кнопке маршрута в открытой карточке
+         document.querySelectorAll('.dynamic-route-btn').forEach(btn => {
+             const baseTxt = btn.getAttribute('data-base-text') || '🧭 Поехали (Навигатор)';
+             btn.innerText = routeStops.length > 0
+                 ? `➕ Добавить в маршрут (точка №${routeStops.length + 1})`
+                 : baseTxt;
+         });
+     }
+
+     window.removeLastRouteStop = () => {
+         if (routeStops.length <= 1) return;
+         routeStops.pop();
+         routePoints.pop();
+         updateRouteWaypointsUI();
+         if (userLocationMarker) buildNeonRoute(userLocationMarker.getLatLng(), true);
+         showToast('Последняя точка убрана из маршрута');
+     };
+
+     function stopLiveNavigation() {
+         if (hideOtherMarkersInNav) toggleNavOtherMarkers();
+         if (navWatchId !== null) {
+             navigator.geolocation.clearWatch(navWatchId);
+             navWatchId = null;
+         }
+         if (routingControl) {
+             map.removeControl(routingControl);
+             routingControl = null;
+         }
+         if (navWakeLock) {
+             try { navWakeLock.release(); } catch (e) {}
+             navWakeLock = null;
+         }
+         routePoints = [];
+         routeStops = [];
+         updateRouteWaypointsUI();
+         document.getElementById('nav-panel').style.display = 'none';
+         document.getElementById('clear-route-btn').style.display = 'none';
+     }
+
+     function addToRoute(lat, lng, pointName = 'Точка') {
+         routePoints.push(L.latLng(lat, lng));
+         routeStops.push({ lat, lng, name: pointName });
+         updateRouteWaypointsUI();
+         startLiveNavigation(true);
+         showToast(routeStops.length > 1 ? `Добавлена точка №${routeStops.length}: ${pointName}` : `Навигатор запущен: ${pointName}`);
+     }
 
         map.on('dragstart', () => {
             if (navWatchId !== null) {
@@ -1513,14 +1579,14 @@ if (sbH2) {
             Object.values(clusters).forEach(c => c.clearLayers());
             markerStore = {};
             const filteredData = data.filter(loc => {
-                if (currentRatingFilter === 'all') return true;
+                if (selectedRatings.length === 0) return true;
                 const r = ratingMap[loc.id];
                 if (!r || !r.cnt) return false;
                 const avg = r.sum / r.cnt;
-                if (currentRatingFilter === 'gold') return avg >= 4.3;
-                if (currentRatingFilter === 'green') return avg >= 3.5 && avg < 4.3;
-                if (currentRatingFilter === 'red') return avg < 2.5;
-                return true;
+                if (selectedRatings.includes('gold') && avg >= 4.3) return true;
+                if (selectedRatings.includes('green') && avg >= 3.5 && avg < 4.3) return true;
+                if (selectedRatings.includes('red') && avg < 2.5) return true;
+                return false;
             });
             allLocations = filteredData;
             var count = 0;
@@ -1590,10 +1656,10 @@ if (sbH2) {
                         ${descHtml}
                         ${imgHtml}
                         ${videoHtml}
-                        <button class="action-btn btn-route" onclick="addToRoute(${loc.lat}, ${loc.lng})">
-                            ${uiTexts.btn_route}
-                            ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_route', '${uiTexts.btn_route.replace(/'/g, "\\'")}', 'Кнопка навигатора')" style="margin-left:6px; padding:1px 5px; background:rgba(0,0,0,0.45); border-radius:4px;">✏️</span>` : ''}
-                        </button>
+                     <button class="action-btn btn-route dynamic-route-btn" data-base-text="${uiTexts.btn_route}" onclick="addToRoute(${loc.lat}, ${loc.lng}, '${loc.name.replace(/'/g, "\\'")}')">
+                         ${routeStops.length > 0 ? `➕ Добавить в маршрут (точка №${routeStops.length + 1})` : uiTexts.btn_route}
+                         ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_route', '${uiTexts.btn_route.replace(/'/g, "\\'")}', 'Кнопка навигатора')" style="margin-left:6px; padding:1px 5px; background:rgba(0,0,0,0.45); border-radius:4px;">✏️</span>` : ''}
+                     </button>
                         <a class="action-btn btn-yandex" href="https://yandex.${'ru/maps/?rtext=~'}${loc.lat},${loc.lng}&rtt=auto" target="_blank">
                             ${uiTexts.btn_yandex}
                             ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_yandex', '${uiTexts.btn_yandex.replace(/'/g, "\\'")}', 'Кнопка Яндекс Карт')" style="margin-left:6px; padding:1px 5px; background:rgba(0,0,0,0.45); border-radius:4px;">✏️</span>` : ''}
@@ -1665,6 +1731,7 @@ if (sbH2) {
                 });
                 marker.on('popupopen', () => {
                     loadPointReviews(loc.id);
+                    updateRouteWaypointsUI();
                     const popupEl = marker.getPopup().getElement();
                     if (popupEl) {
                         popupEl.querySelectorAll('.popup-gallery a img').forEach(img => {
@@ -2647,12 +2714,14 @@ if (sbH2) {
          listEl.innerHTML = comments.map(c => {
              const badge = c.is_club ? `<span class="club-badge-mini">⭐ Клуб</span>` : '';
              const stars = c.rating ? `<span style="color:#ffca28; margin-left:6px;">${'★'.repeat(c.rating)}</span>` : '';
-             const canDelete = isAdmin || (c.visitor_id && c.visitor_id === vid);
-             const delBtn = canDelete ? `<span onclick="deleteReview(${c.id}, ${locId})" style="float:right; color:#ff4d4d; cursor:pointer; font-weight:bold; padding:2px 6px;" title="Удалить свой отзыв">✖</span>` : '';
+             const isMine = c.visitor_id && c.visitor_id === vid;
+             const canDelete = isAdmin || isMine;
+             const editBtn = isMine ? `<span onclick="editReview(${c.id}, ${locId}, '${(c.comment || '').replace(/'/g, "\\'").replace(/\n/g, ' ')}')" style="float:right; color:#ffaa00; cursor:pointer; font-weight:bold; padding:2px 6px;" title="Редактировать отзыв">✏️</span>` : '';
+             const delBtn = canDelete ? `<span onclick="deleteReview(${c.id}, ${locId})" style="float:right; color:#ff4d4d; cursor:pointer; font-weight:bold; padding:2px 6px;" title="Удалить отзыв">✖</span>` : '';
              const imgTag = c.photo_url ? `<img src="${c.photo_url}" onclick="window.open('${c.photo_url}', '_blank')" style="width:100%; max-height:110px; object-fit:cover; border-radius:6px; margin-top:5px; cursor:pointer;">` : '';
              return `
                  <div class="review-item ${c.is_club ? 'club-review' : ''}">
-                     ${delBtn}
+                     ${delBtn}${editBtn}
                      <div style="font-weight:bold; color:#00d4ff; margin-bottom:2px;">${c.author_name || 'Путешественник'}${badge}${stars}</div>
                      <div style="color:#e6e6e6; white-space:pre-line;">${c.comment || ''}</div>
                      ${imgTag}
@@ -2691,7 +2760,7 @@ if (sbH2) {
          }
          const { data: dupCheck } = await db.from('point_reviews').select('id').eq('location_id', locId).eq('visitor_id', vid).not('rating', 'is', null);
          if (dupCheck && dupCheck.length > 0) {
-             showToast('Вы уже оставили отзыв на эту точку (удалите его ✖, чтобы изменить)', true);
+             showToast('Вы уже оставили отзыв (нажмите ✏️ в отзыве чтобы изменить или ✖ чтобы удалить)', true);
              return;
          }
          const nameVal = (document.getElementById(`rev-name-${locId}`).value || '').trim() || 'Путешественник';
@@ -2734,6 +2803,18 @@ if (sbH2) {
      };
 
      window.deleteReview = async (revId, locId) => {
+     window.editReview = async (revId, locId, oldText) => {
+         const nextText = prompt('Изменить текст отзыва:', oldText);
+         if (nextText === null || !nextText.trim()) return;
+         const vid = getVisitorId();
+         const { error } = await db.from('point_reviews').update({ comment: nextText.trim() }).eq('id', revId).eq('visitor_id', vid);
+         if (error) {
+             showToast('Ошибка редактирования: ' + error.message, true);
+         } else {
+             showToast('Отзыв обновлён!');
+             loadPointReviews(locId);
+         }
+     };
          if (!confirm('Удалить этот отзыв?')) return;
          const vid = getVisitorId();
          let query = db.from('point_reviews').delete().eq('id', revId);
