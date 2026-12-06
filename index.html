@@ -748,16 +748,10 @@
         <input type="file" id="kml-file-input" accept=".kml,.xml" style="display:none;">
         <div class="list-filters" id="list-filters-container"></div>
         <div id="rating-filter-bar" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
-            <button type="button" class="r-filter-btn" onclick="setRatingFilter('all', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00d4ff; background:rgba(0,212,255,0.25); color:#fff; font-weight:bold; cursor:pointer;">Все оценки</button>
-            <button type="button" class="r-filter-btn" onclick="setRatingFilter('gold', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ffd700; background:rgba(255,215,0,0.12); color:#ffd700; cursor:pointer;">🏆 ТОП</button>
-            <button type="button" class="r-filter-btn" onclick="setRatingFilter('green', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; cursor:pointer;">✅ На 1 раз</button>
-            <button type="button" class="r-filter-btn" onclick="setRatingFilter('red', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ff4d4d; background:rgba(255,77,77,0.12); color:#ff8a80; cursor:pointer;">⛔ Не стоит</button>
-        <div id="rating-filter-bar" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
             <button type="button" class="r-filter-btn" data-tier="all" onclick="setRatingFilter('all', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00d4ff; background:rgba(0,212,255,0.25); color:#fff; font-weight:bold; cursor:pointer;">Все</button>
             <button type="button" class="r-filter-btn" data-tier="gold" onclick="setRatingFilter('gold', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ffd700; background:rgba(255,215,0,0.12); color:#ffd700; opacity:0.6; cursor:pointer;">🏆 ТОП</button>
             <button type="button" class="r-filter-btn" data-tier="green" onclick="setRatingFilter('green', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; opacity:0.6; cursor:pointer;">✅ На 1 раз</button>
             <button type="button" class="r-filter-btn" data-tier="red" onclick="setRatingFilter('red', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ff4d4d; background:rgba(255,77,77,0.12); color:#ff8a80; opacity:0.6; cursor:pointer;">⛔ Не стоит</button>
-        </div>
         </div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
@@ -2802,7 +2796,6 @@ if (sbH2) {
          }
      };
 
-     window.deleteReview = async (revId, locId) => {
      window.editReview = async (revId, locId, oldText) => {
          const nextText = prompt('Изменить текст отзыва:', oldText);
          if (nextText === null || !nextText.trim()) return;
@@ -2815,6 +2808,8 @@ if (sbH2) {
              loadPointReviews(locId);
          }
      };
+
+     window.deleteReview = async (revId, locId) => {
          if (!confirm('Удалить этот отзыв?')) return;
          const vid = getVisitorId();
          let query = db.from('point_reviews').delete().eq('id', revId);
