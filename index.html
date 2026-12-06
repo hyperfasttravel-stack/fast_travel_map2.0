@@ -753,6 +753,9 @@
             <button type="button" class="r-filter-btn" data-tier="green" onclick="setRatingFilter('green', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; opacity:0.6; cursor:pointer;">✅ На 1 раз</button>
             <button type="button" class="r-filter-btn" data-tier="red" onclick="setRatingFilter('red', this)" style="flex:1; padding:5px 4px; font-size:11px; border-radius:6px; border:1px solid #ff4d4d; background:rgba(255,77,77,0.12); color:#ff8a80; opacity:0.6; cursor:pointer;">⛔ Не стоит</button>
         </div>
+        <div id="explorer-rank-box" style="margin:8px 0 10px 0; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,0.45); border:1px solid rgba(0,212,255,0.4);">
+            <div style="font-size:12px; color:#aaa;">Загрузка ранга...</div>
+        </div>
         <div id="location-count">Загрузка...</div>
         <div id="location-list"></div>
         <div id="sidebar-club-promo" style="display:none; margin-top:10px; padding:14px 12px; border-radius:12px; background:rgba(180, 0, 255, 0.14); border:1.5px solid rgba(180, 0, 255, 0.75); box-shadow:0 0 18px rgba(180, 0, 255, 0.25); text-align:center;">
@@ -1643,10 +1646,20 @@ if (sbH2) {
                  <div class="popup-content">
                      <b>${loc.name} ${loc.is_premium ? '⭐' : ''}</b>
                      <div style="font-size:11px; color:#aaa; margin-bottom:4px;">Раздел: ${loc.layer || 'Другое'}</div>
-                     <div class="social-bar" id="social-bar-${loc.id}">
-                         <span>⭐ <b style="display:inline; font-size:12px; color:#ffca28;" id="rating-val-${loc.id}">—</b> &nbsp;|&nbsp; 👣 <span id="visit-cnt-${loc.id}">0</span></span>
-                         <button class="visit-btn" id="visit-btn-${loc.id}" onclick="markVisited(${loc.id})">👣 Я здесь был</button>
-                        </div>
+                     <div class="social-bar" id="social-bar-${loc.id}" style="flex-direction:column; align-items:stretch; gap:6px;">
+                         <div style="display:flex; justify-content:space-between; align-items:center;">
+                             <span>⭐ <b style="display:inline; font-size:12px; color:#ffca28;" id="rating-val-${loc.id}">—</b> &nbsp;|&nbsp; 👣 <span id="visit-cnt-${loc.id}">0</span></span>
+                             <button class="visit-btn" id="visit-btn-${loc.id}" onclick="markVisited(${loc.id})">👣 Я здесь был</button>
+                         </div>
+                         <div id="season-pass-info-${loc.id}" style="font-size:11px; color:#b8eaff; border-top:1px solid rgba(0,212,255,0.2); padding-top:4px;">Проходимость: пока нет отметок</div>
+                         ${(isPremiumUser || isAdmin) ? `
+                             <div style="display:flex; gap:4px; margin-top:2px;">
+                                 <button type="button" onclick="markVehiclePass(${loc.id}, '🚗 Седан')" style="flex:1; padding:4px 2px; font-size:10.5px; border-radius:5px; border:1px solid #00d4ff; background:rgba(0,212,255,0.12); color:#fff; cursor:pointer;">🚗 Седан</button>
+                                 <button type="button" onclick="markVehiclePass(${loc.id}, '🚙 4х4')" style="flex:1; padding:4px 2px; font-size:10.5px; border-radius:5px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; cursor:pointer;">🚙 4х4</button>
+                                 <button type="button" onclick="markVehiclePass(${loc.id}, '🥾 Пешком')" style="flex:1; padding:4px 2px; font-size:10.5px; border-radius:5px; border:1px solid #ffaa00; background:rgba(255,170,0,0.12); color:#ffd54f; cursor:pointer;">🥾 Пешком</button>
+                             </div>
+                         ` : `<div style="font-size:10.5px; color:#b480ff;">⭐ Отметки транспорта и ранг исследователя — в Клубе</div>`}
+                     </div>
                         ${descHtml}
                         ${imgHtml}
                         ${videoHtml}
@@ -1659,6 +1672,8 @@ if (sbH2) {
                             ${isAdmin ? `<span onclick="editUiText(event, 'ui_txt_yandex', '${uiTexts.btn_yandex.replace(/'/g, "\\'")}', 'Кнопка Яндекс Карт')" style="margin-left:6px; padding:1px 5px; background:rgba(0,0,0,0.45); border-radius:4px;">✏️</span>` : ''}
                         </a>
                         <button class="action-btn btn-share" onclick="sharePoint('${loc.name.replace(/'/g, "\\'")}', ${loc.lat}, ${loc.lng})">🔗 Поделиться</button>
+                        <button class="action-btn delete-btn" style="padding:6px; font-size:11.5px;" onclick="reportClosedRoad(${loc.id}, '${loc.name.replace(/'/g, "\\'")}')">⚠️ Проезд закрыт / Точка пропала (с фото)</button>
+                        <input type="file" id="report-photo-${loc.id}" accept="image/*" style="display:none;" onchange="submitRoadReport(${loc.id}, '${loc.name.replace(/'/g, "\\'")}')">
                         ${(!isPremiumUser || isAdmin) ? `
                             <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(180, 0, 255, 0.14); border:1px solid rgba(180, 0, 255, 0.65); text-align:center;">
                                 <div style="font-size:12px; color:#e5b3ff; line-height:1.35; margin-bottom:6px;">
@@ -1775,6 +1790,7 @@ if (sbH2) {
             });
 
             document.getElementById('location-count').innerText = `Доступно точек: ${count}`;
+            updateExplorerRankUI();
             renderList();
             checkUrlCoords();
         }
@@ -2658,6 +2674,21 @@ if (sbH2) {
             if (rEl) rEl.innerText = ratings.length ? `${avg} (${ratings.length})` : 'Нет оценок';
             if (vEl) vEl.innerText = visits;
 
+            const passEl = document.getElementById(`season-pass-info-${locId}`);
+            if (passEl) {
+                const vRows = data.filter(r => r.vehicle_type && r.season_name);
+                if (vRows.length === 0) {
+                    passEl.innerText = 'Проходимость: пока нет отметок';
+                } else {
+                    const grouped = {};
+                    vRows.forEach(r => {
+                        const k = `${r.season_name}: ${r.vehicle_type}`;
+                        grouped[k] = (grouped[k] || 0) + 1;
+                    });
+                    passEl.innerHTML = '🧭 ' + Object.entries(grouped).map(([k, cnt]) => `<b>${k}</b> (${cnt})`).join(' &nbsp;•&nbsp; ');
+                }
+            }
+
             if (vBtn) {
                 if (iVisited) {
                     vBtn.classList.add('visited');
@@ -2731,6 +2762,7 @@ if (sbH2) {
                 await db.from('point_reviews').delete().eq('id', data[0].id);
                 showToast('Отметка о посещении снята');
                 loadPointReviews(locId);
+                updateExplorerRankUI();
                 return;
             }
             const { error } = await db.from('point_reviews').insert([{
@@ -2950,6 +2982,115 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
                 promoBox.style.display = 'none';
             }
         });
+                function getCurrentSeasonName() {
+            const m = new Date().getMonth(); // 0-11
+            if (m === 11 || m === 0 || m === 1) return 'Зима';
+            if (m >= 2 && m <= 4) return 'Весна';
+            if (m >= 5 && m <= 7) return 'Лето';
+            return 'Осень';
+        }
+
+        window.markVehiclePass = async (locId, vehicleLabel) => {
+            if (!isPremiumUser && !isAdmin) {
+                showToast('Доступно только участникам Клуба!', true);
+                return;
+            }
+            const vid = getVisitorId();
+            const season = getCurrentSeasonName();
+            await db.from('point_reviews').delete().eq('location_id', locId).eq('visitor_id', vid).not('vehicle_type', 'is', null);
+            const { error } = await db.from('point_reviews').insert([{
+                location_id: locId,
+                visitor_id: vid,
+                visited: true,
+                vehicle_type: vehicleLabel,
+                season_name: season,
+                is_club: true
+            }]);
+            if (error) {
+                showToast('Ошибка: ' + error.message, true);
+            } else {
+                showToast(`Отмечено: ${vehicleLabel} (${season})!`);
+                loadPointReviews(locId);
+                updateExplorerRankUI();
+            }
+        };
+
+        window.reportClosedRoad = (locId) => {
+            if (!isPremiumUser && !isAdmin) {
+                showToast('Отправка фото-репортов о закрытом проезде доступна участникам Клуба!', true);
+                document.getElementById('club-modal').style.display = 'flex';
+                return;
+            }
+            alert('📸 Для защиты от ложных срабатываний прикрепите реальное фото закрытого проезда или шлагбаума.');
+            const inp = document.getElementById(`report-photo-${locId}`);
+            if (inp) inp.click();
+        };
+
+        window.submitRoadReport = async (locId, pointName) => {
+            const inp = document.getElementById(`report-photo-${locId}`);
+            if (!inp || !inp.files || inp.files.length === 0) return;
+            showToast('Загрузка фото-репорта...');
+            const urls = await uploadPhotosBatch(inp);
+            inp.value = '';
+            if (!urls || urls.length === 0) return;
+
+            const hookUrl = 'https://functions.yandexcloud.' + 'net/d4e3gab28q1ftbbi4hpe?notify_point=' +
+                encodeURIComponent(`⚠️ ПРОЕЗД ЗАКРЫТ: ${pointName} (Фото: ${urls[0]})`) +
+                '&layer=' + encodeURIComponent('Фото-репорт из Клуба');
+            fetch(hookUrl, { mode: 'no-cors' }).catch(() => {});
+            showToast('Фото-репорт отправлен админу в MAX! Спасибо!');
+        };
+
+        async function updateExplorerRankUI() {
+            const box = document.getElementById('explorer-rank-box');
+            if (!box) return;
+
+            if (!isPremiumUser && !isAdmin) {
+                box.style.borderColor = 'rgba(180, 0, 255, 0.65)';
+                box.innerHTML = `
+                    <div style="font-size:12px; font-weight:bold; color:#e5b3ff; margin-bottom:4px;">🔒 Ранг: Исследователь области</div>
+                    <div style="font-size:11px; color:#ccc; line-height:1.35; margin-bottom:6px;">Отмечайте посещённые точки, копите % открытия карты и получайте награды в Клубе.</div>
+                    <button class="action-btn premium-btn" style="margin:0; padding:6px; font-size:11.5px;" onclick="document.getElementById('club-modal').style.display='flex';">⭐ Открыть прогресс в Клубе</button>
+                `;
+                return;
+            }
+
+            const vid = getVisitorId();
+            const { data: myVisits } = await db.from('point_reviews').select('location_id').eq('visitor_id', vid).eq('visited', true);
+            const uniqueVisited = new Set((myVisits || []).map(v => v.location_id)).size;
+            const totalPts = Math.max(1, allLocations.filter(l => l.geometry_type !== 'LineString').length);
+            const pct = Math.min(100, Math.round((uniqueVisited / totalPts) * 100));
+
+            let rankTitle = '🧭 Новичок маршрутов';
+            let rankColor = '#00d4ff';
+            let nextReward = '10% — Бейдж Следопыта';
+            if (pct >= 80) { rankTitle = '👑 Хранитель карты Fast Travel'; rankColor = '#ffd700'; nextReward = 'Максимальный ранг!'; }
+            else if (pct >= 50) { rankTitle = '🔥 Легенда области'; rankColor = '#ffab00'; nextReward = '80% — Статус Хранителя карты'; }
+            else if (pct >= 25) { rankTitle = '🚙 Покоритель бездорожья'; rankColor = '#d500f9'; nextReward = '50% — Награда: 7 дней Клуба в подарок'; }
+            else if (pct >= 10) { rankTitle = '🌲 Следопыт области'; rankColor = '#00e676'; nextReward = '25% — Статус Покорителя бездорожья'; }
+
+            // Проверка получения новой награды (уведомляем один раз при достижении порога)
+            [10, 25, 50, 80].forEach(milestone => {
+                const key = `ft_reward_${milestone}`;
+                if (pct >= milestone && !localStorage.getItem(key)) {
+                    localStorage.setItem(key, 'true');
+                    showToast(`🏆 Поздравляем! Открыто ${milestone}% карты! Награда разблокирована!`);
+                }
+            });
+
+            box.style.borderColor = rankColor;
+            box.style.boxShadow = `0 0 12px ${rankColor}33`;
+            box.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-size:12px; font-weight:bold; color:${rankColor}; text-shadow:0 0 6px ${rankColor}66;">${rankTitle}</span>
+                    <span style="font-size:12px; font-weight:900; color:#fff;">${pct}%</span>
+                </div>
+                <div style="width:100%; height:6px; background:rgba(255,255,255,0.12); border-radius:4px; overflow:hidden; margin-bottom:5px;">
+                    <div style="width:${pct}%; height:100%; background:${rankColor}; box-shadow:0 0 8px ${rankColor}; transition:width 0.4s;"></div>
+                </div>
+                <div style="font-size:10.5px; color:#bbb;">Посещено: <b>${uniqueVisited}</b> из ${totalPts} • Цель: ${nextReward}</div>
+            `;
+        }
     </script>
 </body>
 </html>
