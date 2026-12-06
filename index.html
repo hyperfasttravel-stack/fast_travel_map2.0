@@ -3091,6 +3091,44 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
                 <div style="font-size:10.5px; color:#bbb;">Посещено: <b>${uniqueVisited}</b> из ${totalPts} • Цель: ${nextReward}</div>
             `;
         }
+                var openPopupLocationId = null;
+        map.on('popupopen', (e) => {
+            const m = e.popup && e.popup._source;
+            if (m && m.locId) openPopupLocationId = m.locId;
+        });
+        map.on('popupclose', () => {
+            openPopupLocationId = null;
+        });
+
+        db.channel('live-point-reviews')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'point_reviews' }, async (payload) => {
+                const changedLocId = (payload.new && payload.new.location_id) || (payload.old && payload.old.location_id);
+                if (!changedLocId) return;
+
+                // 1. Если у пользователя сейчас открыта карточка этой точки — сразу обновляем отзывы и рамку
+                if (openPopupLocationId === changedLocId) {
+                    loadPointReviews(changedLocId);
+                }
+
+                // 2. Пересчитываем средний балл и перекрашиваем иконку человечка на карте у всех зрителей
+                const { data: locRevs } = await db
+                    .from('point_reviews')
+                    .select('rating')
+                    .eq('location_id', changedLocId)
+                    .not('rating', 'is', null);
+
+                const locObj = allLocations.find(l => l.id === changedLocId);
+                const mObj = markerStore[changedLocId];
+                if (locObj && mObj) {
+                    const numAvg = (locRevs && locRevs.length > 0)
+                        ? locRevs.reduce((s, r) => s + r.rating, 0) / locRevs.length
+                        : null;
+                    const updatedIcon = getRatedMarkerIcon(locObj.is_premium, numAvg);
+                    mObj.originalIcon = updatedIcon;
+                    mObj.setIcon(updatedIcon);
+                }
+            })
+            .subscribe();
     </script>
 </body>
 </html>
