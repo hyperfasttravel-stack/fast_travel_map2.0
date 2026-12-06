@@ -2680,7 +2680,7 @@ if (sbH2) {
             const vBtn = document.getElementById(`visit-btn-${locId}`);
             if (rEl) rEl.innerText = ratings.length ? `${avg} (${ratings.length})` : 'Нет оценок';
             if (vEl) vEl.innerText = visits;
-...
+
             const passEl = document.getElementById(`season-pass-info-${locId}`);
             if (passEl) {
                 const vRows = data.filter(r => r.vehicle_type && r.season_name);
