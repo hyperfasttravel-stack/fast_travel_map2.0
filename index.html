@@ -1653,7 +1653,14 @@ if (sbH2) {
                          </div>
                          <div id="season-pass-info-${loc.id}" style="font-size:11px; color:#b8eaff; border-top:1px solid rgba(0,212,255,0.2); padding-top:4px;">Проходимость: пока нет отметок</div>
                          ${(isPremiumUser || isAdmin) ? `
-                             <div style="display:flex; gap:4px; margin-top:2px;">
+                             <div style="display:flex; gap:3px; margin-top:2px;" id="season-picker-${loc.id}">
+                                 ${['❄️ Зима', '🌱 Весна', '☀️ Лето', '🍂 Осень'].map(s => {
+                                     const cleanS = s.split(' ')[1];
+                                     const isCur = getCurrentSeasonName() === cleanS;
+                                     return `<button type="button" data-season="${cleanS}" onclick="selectPassSeason(${loc.id}, '${cleanS}', this)" style="flex:1; padding:3px 2px; font-size:10px; border-radius:4px; border:1px solid ${isCur ? '#00d4ff' : '#444'}; background:${isCur ? 'rgba(0,212,255,0.25)' : 'rgba(255,255,255,0.05)'}; color:${isCur ? '#fff' : '#aaa'}; cursor:pointer;">${s}</button>`;
+                                 }).join('')}
+                             </div>
+                             <div style="display:flex; gap:4px; margin-top:3px;">
                                  <button type="button" onclick="markVehiclePass(${loc.id}, '🚗 Седан')" style="flex:1; padding:4px 2px; font-size:10.5px; border-radius:5px; border:1px solid #00d4ff; background:rgba(0,212,255,0.12); color:#fff; cursor:pointer;">🚗 Седан</button>
                                  <button type="button" onclick="markVehiclePass(${loc.id}, '🚙 4х4')" style="flex:1; padding:4px 2px; font-size:10.5px; border-radius:5px; border:1px solid #00e676; background:rgba(0,230,118,0.12); color:#69f0ae; cursor:pointer;">🚙 4х4</button>
                                  <button type="button" onclick="markVehiclePass(${loc.id}, '🥾 Пешком')" style="flex:1; padding:4px 2px; font-size:10.5px; border-radius:5px; border:1px solid #ffaa00; background:rgba(255,170,0,0.12); color:#ffd54f; cursor:pointer;">🥾 Пешком</button>
@@ -2990,14 +2997,28 @@ document.getElementById('cfg-save-all-btn').onclick = async () => {
             return 'Осень';
         }
 
+        var selectedPassSeasons = {};
+
+        window.selectPassSeason = (locId, seasonName, btn) => {
+            selectedPassSeasons[locId] = seasonName;
+            const wrap = document.getElementById(`season-picker-${locId}`);
+            if (!wrap) return;
+            wrap.querySelectorAll('button').forEach(b => {
+                const active = b === btn;
+                b.style.borderColor = active ? '#00d4ff' : '#444';
+                b.style.background = active ? 'rgba(0,212,255,0.25)' : 'rgba(255,255,255,0.05)';
+                b.style.color = active ? '#fff' : '#aaa';
+            });
+        };
+
         window.markVehiclePass = async (locId, vehicleLabel) => {
             if (!isPremiumUser && !isAdmin) {
                 showToast('Доступно только участникам Клуба!', true);
                 return;
             }
             const vid = getVisitorId();
-            const season = getCurrentSeasonName();
-            await db.from('point_reviews').delete().eq('location_id', locId).eq('visitor_id', vid).not('vehicle_type', 'is', null);
+            const season = selectedPassSeasons[locId] || getCurrentSeasonName();
+            await db.from('point_reviews').delete().eq('location_id', locId).eq('visitor_id', vid).eq('season_name', season).not('vehicle_type', 'is', null);
             const { error } = await db.from('point_reviews').insert([{
                 location_id: locId,
                 visitor_id: vid,
