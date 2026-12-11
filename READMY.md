@@ -38,11 +38,14 @@
 
 ## 📸 Скриншоты интерфейса
 
-screenshots/IMG_20261126_104244.jpg
-screenshots/IMG_20261126_104251.jpg
-screenshots/IMG_20261126_104254.jpg
-screenshots/IMG_20261126_104256.jpg
-screenshots/IMG_20261126_104258.jpg
+<p align="center">
+  <img src="screenshots/IMG_20261126_104244.jpg" width="250" />
+  <img src="screenshots/IMG_20261126_104251.jpg" width="250" />
+  <img src="screenshots/IMG_20261126_104254.jpg" width="250" />
+  <img src="screenshots/IMG_20261126_104256.jpg" width="250" />
+  <img src="screenshots/IMG_20261126_104258.jpg" width="250" />
+</p>
+
 
 
 ---
