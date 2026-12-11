@@ -37,13 +37,13 @@
 ---
 
 ## 📸 Скриншоты интерфейса
-```markdown
+
 screenshots/IMG_20261126_104244.jpg
 screenshots/IMG_20261126_104251.jpg
 screenshots/IMG_20261126_104254.jpg
 screenshots/IMG_20261126_104256.jpg
 screenshots/IMG_20261126_104258.jpg
-```
+
 
 ---
 
@@ -57,8 +57,7 @@ screenshots/IMG_20261126_104258.jpg
 
 ## 🚀 Как запустить локально
 1. Клонируйте репозиторий:
-   ```bash
    git clone https://github.com
-   ```
+
 2. Укажите свои `SUPABASE_URL` и `SUPABASE_KEY` в блоке инициализации клиента Supabase в `index.html`.
 3. Откройте `index.html` через любой локальный сервер (например, VS Code Live Server) или разверните на GitHub Pages.
