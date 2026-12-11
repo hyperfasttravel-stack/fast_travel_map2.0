@@ -38,11 +38,11 @@
 
 ## 📸 Скриншоты интерфейса
 ```markdown
-!(screenshots/IMG_20261126_104244.jpg)
-!(screenshots/IMG_20261126_104251.jpg)
-!(screenshots/IMG_20261126_104254.jpg)
-!(screenshots/IMG_20261126_104256.jpg)
-!(screenshots/IMG_20261126_104258.jpg)
+screenshots/IMG_20261126_104244.jpg
+screenshots/IMG_20261126_104251.jpg
+screenshots/IMG_20261126_104254.jpg
+screenshots/IMG_20261126_104256.jpg
+screenshots/IMG_20261126_104258.jpg
 ```
 
 ---
